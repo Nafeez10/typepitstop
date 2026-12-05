@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+:root {
+  --tp-bg: #000000;
+  --tp-bg-subtle: #0b0b0d;
+  --tp-text: #e4e4e7;
+  --tp-subtext: #787882;
+  --tp-accent: #ff5500;
+  --tp-accent-text: #09090b;
+  --tp-error: #ca4754;
+  --tp-border: #1c1c21;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--tp-bg);
+  color: var(--tp-text);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.font-mono-typing {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@keyframes tp-caret-blink {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  50%,
+  95% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.tp-caret-blink {
+  animation: tp-caret-blink 1s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tp-caret,
+  .tp-words-track {
+    transition-duration: 0ms !important;
+  }
+  .tp-caret-blink {
+    animation: none !important;
+  }
+}
+
+/* Prevent underlying page scroll while native <dialog> modals are open */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: rgb(0 0 0 / 0.65);
+  backdrop-filter: blur(3px);
+}

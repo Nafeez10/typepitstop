@@ -1,0 +1,38 @@
+export const COMMON_ENGLISH_WORDS: readonly string[] = [
+  'the', 'be', 'of', 'and', 'a', 'to', 'in', 'he', 'have', 'it',
+  'that', 'for', 'they', 'with', 'as', 'not', 'on', 'she', 'at', 'by',
+  'this', 'we', 'you', 'do', 'but', 'from', 'or', 'which', 'one', 'would',
+  'all', 'will', 'there', 'say', 'who', 'make', 'when', 'can', 'more', 'if',
+  'no', 'man', 'out', 'other', 'so', 'what', 'time', 'up', 'go', 'about',
+  'than', 'into', 'could', 'state', 'only', 'new', 'year', 'some', 'take', 'come',
+  'these', 'know', 'see', 'use', 'get', 'like', 'then', 'first', 'any', 'work',
+  'now', 'may', 'such', 'give', 'over', 'think', 'most', 'even', 'find', 'day',
+  'also', 'after', 'way', 'many', 'must', 'look', 'before', 'great', 'back', 'through',
+  'long', 'where', 'much', 'should', 'well', 'people', 'down', 'own', 'just', 'because',
+  'good', 'each', 'those', 'feel', 'seem', 'how', 'high', 'too', 'place', 'little',
+  'world', 'very', 'still', 'nation', 'hand', 'old', 'life', 'tell', 'write', 'become',
+  'here', 'show', 'house', 'both', 'between', 'need', 'mean', 'call', 'develop', 'under',
+  'last', 'right', 'move', 'thing', 'general', 'school', 'never', 'same', 'another', 'begin',
+  'while', 'number', 'part', 'turn', 'real', 'leave', 'might', 'want', 'point', 'form',
+  'off', 'child', 'few', 'small', 'since', 'against', 'ask', 'late', 'home', 'interest',
+  'large', 'person', 'end', 'open', 'public', 'follow', 'during', 'present', 'without', 'again',
+  'hold', 'govern', 'around', 'possible', 'head', 'consider', 'word', 'program', 'problem', 'however',
+  'lead', 'system', 'set', 'order', 'eye', 'plan', 'run', 'keep', 'face', 'fact',
+  'group', 'play', 'stand', 'increase', 'early', 'course', 'change', 'help', 'line', 'speed',
+  'track', 'light', 'clear', 'quick', 'smooth', 'focus', 'clean', 'sharp', 'drive', 'power',
+  'shift', 'pulse', 'drift', 'build', 'space', 'frame', 'craft', 'scale', 'index', 'pixel',
+];
+
+export const CURATED_QUOTES: readonly string[] = [
+  'Simplicity is prerequisite to reliability and clarity is the foundation of speed.',
+  'Smooth is slow and slow is fast when precision guides every single keystroke.',
+  'Good engineering is less about clever tricks and more about clean boundaries that endure.',
+  'Every great race is won in the corners where rhythm and focus outperform brute force.',
+  'Measure twice before optimizing because guessing performance bottlenecks wastes time.',
+  'The best interface disappears under your fingers and lets pure thought flow onto the screen.',
+  'Consistency across a hundred rounds beats a lucky burst on a single easy lap.',
+  'When state is clear and contracts are explicit, systems become calm and predictable under pressure.',
+  'Precision typing is muscle memory tuned by patience, posture, and steady breathing.',
+  'Small increments compounded daily build skills that look effortless from the outside.',
+];
+

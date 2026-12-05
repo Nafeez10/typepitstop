@@ -1,0 +1,82 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: typepitstop-postgres
+    environment:
+      POSTGRES_USER: typepitstop
+      POSTGRES_PASSWORD: typepitstop
+      POSTGRES_DB: typepitstop
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U typepitstop -d typepitstop"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: typepitstop-redis
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  migrate:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: typepitstop-migrate
+    command: ["node", "dist/shared/db/migrate.js"]
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://typepitstop:typepitstop@postgres:5432/typepitstop
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: typepitstop-backend
+    environment:
+      NODE_ENV: development
+      PORT: 4000
+      APP_URL: http://localhost:5173
+      CORS_ORIGINS: http://localhost:5173
+      DATABASE_URL: postgresql://typepitstop:typepitstop@postgres:5432/typepitstop
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: local-docker-jwt-secret-key-at-least-32-characters
+      COOKIE_SECRET: local-docker-cookie-secret-key-at-least-32-chars
+      COOKIE_SAME_SITE: lax
+      MAILJET_API_KEY: ${MAILJET_API_KEY:-}
+      MAILJET_API_SECRET: ${MAILJET_API_SECRET:-}
+      MAILJET_FROM_EMAIL: ${MAILJET_FROM_EMAIL:-noreply@typepitstop.local}
+      MAILJET_FROM_NAME: ${MAILJET_FROM_NAME:-TypePitStop}
+    ports:
+      - "4000:4000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    container_name: typepitstop-frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
