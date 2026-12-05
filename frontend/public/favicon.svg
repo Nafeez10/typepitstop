@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 132 132" role="img" aria-label="Typepitstop icon">
+  <rect width="132" height="132" rx="26" fill="#000000" />
+  <g transform="translate(-4, 6)" color="#d1d1d1">
+    <path d="M30 14 H54 M42 14 V106 M30 106 H54" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>
+    <g fill="currentColor">
+      <rect x="50" y="24" width="14" height="14" rx="2.5"/>
+      <rect x="50" y="57" width="14" height="14" rx="2.5"/>
+      <rect x="66.5" y="43" width="14" height="14" rx="2.5"/>
+      <rect x="83" y="24" width="14" height="14" rx="2.5"/>
+      <rect x="83" y="57" width="14" height="14" rx="2.5"/>
+      <rect x="99.5" y="38" width="14" height="14" rx="2.5"/>
+    </g>
+  </g>
+</svg>
+

@@ -22,7 +22,7 @@ const WordTokenBase = ({
   return (
     <span
       data-word-index={wordIndex}
-      className={`relative mr-[0.65em] inline-flex leading-[2.6rem] ${
+      className={`relative mr-[0.58em] inline-flex leading-[2.75rem] ${
         hasWordError ? 'underline decoration-[var(--tp-error)] decoration-2 underline-offset-4' : ''
       }`}
     >

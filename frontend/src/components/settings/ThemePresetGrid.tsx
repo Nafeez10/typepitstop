@@ -57,6 +57,11 @@ const ThemePresetGrid = ({
                     style={{ backgroundColor: themeItem.error }}
                     className="h-3.5 w-3.5 rounded-full"
                   />
+                  <span
+                    style={{ backgroundColor: themeItem.logo }}
+                    title="Logo color"
+                    className="h-3.5 w-3.5 rounded-full border border-[var(--tp-border)]"
+                  />
                 </div>
                 <span
                   style={{ color: themeItem.text }}

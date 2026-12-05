@@ -2,13 +2,14 @@
 
 :root {
   --tp-bg: #000000;
-  --tp-bg-subtle: #0b0b0d;
-  --tp-text: #e4e4e7;
-  --tp-subtext: #787882;
-  --tp-accent: #ff5500;
+  --tp-bg-subtle: #0e1012;
+  --tp-text: #9aa4ac;
+  --tp-subtext: #5e676e;
+  --tp-accent: #d1d1d1;
   --tp-accent-text: #09090b;
   --tp-error: #ca4754;
-  --tp-border: #1c1c21;
+  --tp-border: #1a1d20;
+  --tp-logo: #9aa4ac;
 }
 
 body {

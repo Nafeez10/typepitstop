@@ -11,6 +11,7 @@ export const customThemePaletteSchema = z.object({
   accentText: z.string().regex(HEX_COLOR_REGEX, 'Use #RRGGBB hex format'),
   error: z.string().regex(HEX_COLOR_REGEX, 'Use #RRGGBB hex format'),
   border: z.string().regex(HEX_COLOR_REGEX, 'Use #RRGGBB hex format'),
+  logo: z.string().regex(HEX_COLOR_REGEX, 'Use #RRGGBB hex format'),
 });
 
 export const customThemeFormSchema = z.object({
@@ -22,21 +23,42 @@ export const customThemeFormSchema = z.object({
   palette: customThemePaletteSchema,
 });
 
-export const storedCustomThemeSchema = z.object({
-  id: z.string().min(1).max(64),
-  label: z.string().min(2).max(32),
-  bg: z.string().regex(HEX_COLOR_REGEX),
-  bgSubtle: z.string().regex(HEX_COLOR_REGEX),
-  text: z.string().regex(HEX_COLOR_REGEX),
-  subText: z.string().regex(HEX_COLOR_REGEX),
-  accent: z.string().regex(HEX_COLOR_REGEX),
-  accentText: z.string().regex(HEX_COLOR_REGEX),
-  error: z.string().regex(HEX_COLOR_REGEX),
-  border: z.string().regex(HEX_COLOR_REGEX),
-  isDark: z.boolean(),
-  isCustom: z.literal(true).optional(),
-  guestOwned: z.boolean().optional(),
-});
+export const customThemeImportSchema = z
+  .object({
+    name: customThemeFormSchema.shape.name,
+    palette: customThemePaletteSchema.extend({
+      logo: z.string().regex(HEX_COLOR_REGEX, 'Use #RRGGBB hex format').optional(),
+    }),
+  })
+  .transform((payload) => ({
+    name: payload.name,
+    palette: {
+      ...payload.palette,
+      logo: payload.palette.logo ?? payload.palette.accent,
+    },
+  }));
+
+export const storedCustomThemeSchema = z
+  .object({
+    id: z.string().min(1).max(64),
+    label: z.string().min(2).max(32),
+    bg: z.string().regex(HEX_COLOR_REGEX),
+    bgSubtle: z.string().regex(HEX_COLOR_REGEX),
+    text: z.string().regex(HEX_COLOR_REGEX),
+    subText: z.string().regex(HEX_COLOR_REGEX),
+    accent: z.string().regex(HEX_COLOR_REGEX),
+    accentText: z.string().regex(HEX_COLOR_REGEX),
+    error: z.string().regex(HEX_COLOR_REGEX),
+    border: z.string().regex(HEX_COLOR_REGEX),
+    logo: z.string().regex(HEX_COLOR_REGEX).optional(),
+    isDark: z.boolean(),
+    isCustom: z.literal(true).optional(),
+    guestOwned: z.boolean().optional(),
+  })
+  .transform((item) => ({
+    ...item,
+    logo: item.logo ?? item.accent,
+  }));
 
 export const storedSettingsSchema = z.object({
   showLiveWpm: z.boolean().default(false),

@@ -1,13 +1,22 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import CustomThemeBuilder from '@/components/settings/CustomThemeBuilder';
+import WpmTimelineChart from '@/components/stats/WpmTimelineChart';
 import TypingLiveHud from '@/components/typing/TypingLiveHud';
 import { TYPING_THEMES } from '@/constants/themes';
+import { AuthContext, type AuthContextValue } from '@/context/AuthContext/AuthContext';
+import { usePreferences } from '@/context/PreferencesContext';
 import { PreferencesContext, type PreferencesContextValue } from '@/context/PreferencesContext/PreferencesContext';
+import { PreferencesProvider } from '@/context/PreferencesContext/PreferencesProvider';
+import { SocketContext, type SocketContextValue, type WsEventListener } from '@/context/SocketContext/SocketContext';
+import RaceHubPage from '@/features/race/RaceHubPage';
+import RaceRoomPage from '@/features/race/RaceRoomPage';
 import { publishTypingClockSnapshot } from '@/hooks/useTypingClockStore';
 import {
   computeContrastRatio,
   customThemeFormSchema,
+  customThemeImportSchema,
   safeJsonParse,
 } from '@/schemas/theme';
 import type { UserTypingPreferences } from '@/types';
@@ -35,6 +44,7 @@ const createPreferencesContextMock = (
     },
     isFocusDimmed: false,
     setTypingActive: vi.fn(),
+    notifyTypingKeystroke: vi.fn(),
     setThemeId: vi.fn(),
     setRaceIndicatorMode: vi.fn(),
     setTrackPosition: vi.fn(),
@@ -100,12 +110,28 @@ describe('Live typing HUD, theme security validation & custom theme builder', ()
         accentText: '#09090b',
         error: '#ca4754',
         border: '#1c1c21',
+        logo: '#ff5500',
       },
     });
     expect(invalidResult.success).toBe(false);
+
+    const legacyImportedTheme = customThemeImportSchema.parse({
+      name: 'Legacy Theme',
+      palette: {
+        bg: '#000000',
+        bgSubtle: '#0b0b0d',
+        text: '#e4e4e7',
+        subText: '#787882',
+        accent: '#ff5500',
+        accentText: '#09090b',
+        error: '#ca4754',
+        border: '#1c1c21',
+      },
+    });
+    expect(legacyImportedTheme.palette.logo).toBe('#ff5500');
   });
 
-  it('shows low-contrast warning and submits valid custom theme palette', async () => {
+  it('shows low-contrast warning and submits valid custom theme palette including logo color', async () => {
     const handleSaveTheme = vi.fn(async () => undefined);
     const stealthTheme = TYPING_THEMES[0]!;
 
@@ -119,15 +145,21 @@ describe('Live typing HUD, theme security validation & custom theme builder', ()
     );
 
     const primaryTextInput = screen.getByLabelText('Primary / Typed') as HTMLInputElement;
+    const logoInput = screen.getByLabelText('Logo') as HTMLInputElement;
     fireEvent.change(primaryTextInput, { target: { value: '#000000' } });
+    fireEvent.change(logoInput, { target: { value: '#000000' } });
 
     await waitFor(() => {
       expect(
         screen.getByText('Primary text vs background contrast is below 4.5:1'),
       ).toBeInTheDocument();
+      expect(screen.getByText('Logo vs background contrast is below 3.0:1')).toBeInTheDocument();
     });
 
     fireEvent.change(primaryTextInput, { target: { value: '#f4f4f5' } });
+    fireEvent.change(logoInput, { target: { value: '#38bdf8' } });
+    expect(screen.getByTestId('preview-brand-logo')).toHaveStyle({ color: '#38bdf8' });
+
     fireEvent.change(screen.getByLabelText(/Theme Name/i), {
       target: { value: 'Midnight Orange' },
     });
@@ -143,14 +175,171 @@ describe('Live typing HUD, theme security validation & custom theme builder', ()
       name: 'Midnight Orange',
       palette: {
         bg: '#000000',
-        bgSubtle: '#0b0b0d',
+        bgSubtle: '#0e1012',
         text: '#f4f4f5',
-        subText: '#787882',
-        accent: '#ff5500',
+        subText: '#5e676e',
+        accent: '#d1d1d1',
         accentText: '#09090b',
         error: '#ca4754',
-        border: '#1c1c21',
+        border: '#1a1d20',
+        logo: '#38bdf8',
       },
+    });
+  });
+
+  it('re-engages focus dimming after window blur and resumed keystrokes', () => {
+    const guestAuthMock: AuthContextValue = {
+      session: null,
+      user: null,
+      guest: null,
+      playerKey: 'guest:test',
+      displayName: 'GuestDriver',
+      isAuthenticated: false,
+      isLoading: false,
+      login: vi.fn(async () => undefined),
+      logout: vi.fn(async () => undefined),
+      refreshSession: vi.fn(async () => undefined),
+      updateGuestDisplayName: vi.fn(async () => undefined),
+    };
+
+    const FocusHarness = () => {
+      const { isFocusDimmed, setTypingActive, notifyTypingKeystroke } = usePreferences();
+      return (
+        <div>
+          <span data-testid="dim-status">{isFocusDimmed ? 'dimmed' : 'visible'}</span>
+          <button type="button" onClick={() => setTypingActive(true)}>
+            start-typing
+          </button>
+          <div data-typing-arena="true">
+            <button type="button" onClick={notifyTypingKeystroke}>
+              resume-keystroke
+            </button>
+          </div>
+        </div>
+      );
+    };
+
+    render(
+      <AuthContext.Provider value={guestAuthMock}>
+        <PreferencesProvider>
+          <FocusHarness />
+        </PreferencesProvider>
+      </AuthContext.Provider>,
+    );
+
+    expect(screen.getByTestId('dim-status')).toHaveTextContent('visible');
+
+    fireEvent.click(screen.getByRole('button', { name: 'start-typing' }));
+    expect(screen.getByTestId('dim-status')).toHaveTextContent('dimmed');
+
+    act(() => {
+      window.dispatchEvent(new Event('blur'));
+    });
+    expect(screen.getByTestId('dim-status')).toHaveTextContent('visible');
+
+    fireEvent.click(screen.getByRole('button', { name: 'resume-keystroke' }));
+    expect(screen.getByTestId('dim-status')).toHaveTextContent('dimmed');
+
+    act(() => {
+      window.dispatchEvent(new MouseEvent('mousemove', { clientX: 10, clientY: 10 }));
+      window.dispatchEvent(new MouseEvent('mousemove', { clientX: 50, clientY: 10 }));
+    });
+    expect(screen.getByTestId('dim-status')).toHaveTextContent('visible');
+
+    fireEvent.click(screen.getByRole('button', { name: 'resume-keystroke' }));
+    expect(screen.getByTestId('dim-status')).toHaveTextContent('dimmed');
+  });
+
+  it('renders dual-axis spline timeline chart with screenshot-matched default stealth theme', () => {
+    const defaultTheme = TYPING_THEMES[0]!;
+    expect(defaultTheme.id).toBe('stealth');
+    expect(defaultTheme.bg).toBe('#000000');
+    expect(defaultTheme.subText).toBe('#5e676e');
+    expect(defaultTheme.accent).toBe('#d1d1d1');
+
+    render(
+      <WpmTimelineChart
+        timeline={[
+          { second: 1, wpm: 58, rawWpm: 62, errors: 0 },
+          { second: 2, wpm: 72, rawWpm: 78, errors: 1 },
+          { second: 3, wpm: 84, rawWpm: 86, errors: 0 },
+        ]}
+      />,
+    );
+
+    expect(screen.getByRole('img', { name: 'Words per minute over time chart' })).toBeInTheDocument();
+    expect(screen.getByText('Words per Minute')).toBeInTheDocument();
+    expect(screen.getByText('Errors')).toBeInTheDocument();
+  });
+
+  it('navigates cleanly from errored RaceRoomPage back to RaceHubPage without sending ROOM_LEAVE', async () => {
+    const guestAuthMock: AuthContextValue = {
+      session: null,
+      user: null,
+      guest: null,
+      playerKey: 'guest:test',
+      displayName: 'GuestDriver',
+      isAuthenticated: false,
+      isLoading: false,
+      login: vi.fn(async () => undefined),
+      logout: vi.fn(async () => undefined),
+      refreshSession: vi.fn(async () => undefined),
+      updateGuestDisplayName: vi.fn(async () => undefined),
+    };
+
+    const listeners = new Set<WsEventListener>();
+    const sendCommandMock = vi.fn();
+    const socketMock: SocketContextValue = {
+      status: 'connected',
+      ensureConnected: vi.fn(async () => undefined),
+      sendCommand: sendCommandMock,
+      subscribe: (listener) => {
+        listeners.add(listener);
+        return () => {
+          listeners.delete(listener);
+        };
+      },
+    };
+
+    render(
+      <MemoryRouter initialEntries={['/room/EXPIRE']}>
+        <AuthContext.Provider value={guestAuthMock}>
+          <PreferencesContext.Provider value={createPreferencesContextMock()}>
+            <SocketContext.Provider value={socketMock}>
+              <Routes>
+                <Route path="/race" element={<RaceHubPage />} />
+                <Route path="/room/:roomCode" element={<RaceRoomPage />} />
+              </Routes>
+            </SocketContext.Provider>
+          </PreferencesContext.Provider>
+        </AuthContext.Provider>
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(sendCommandMock).toHaveBeenCalledWith({ type: 'ROOM_JOIN', roomCode: 'EXPIRE' });
+    });
+
+    act(() => {
+      for (const listener of listeners) {
+        listener({
+          type: 'WS_ERROR',
+          code: 'ROOM_NOT_FOUND',
+          message: 'Room expired or missing',
+        });
+      }
+    });
+
+    expect(screen.getByText('Room expired or missing')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Back to Pit Race Hub/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Pit Race Arena')).toBeInTheDocument();
+    });
+
+    expect(sendCommandMock).not.toHaveBeenCalledWith({
+      type: 'ROOM_LEAVE',
+      roomCode: 'EXPIRE',
     });
   });
 });

@@ -96,6 +96,7 @@ export const useTypingEngine = (options: UseTypingEngineOptions) => {
   const currentWordIndexRef = useRef<number>(0);
   const currentInputRef = useRef<string>('');
   const isComposingRef = useRef<boolean>(false);
+  const wordsIdentityRef = useRef<string>('');
 
   const syncClockStore = useCallback(
     (elapsedMs: number, nextStatus: EngineStatus, nextWordIndex: number, nextInput: string) => {
@@ -139,7 +140,7 @@ export const useTypingEngine = (options: UseTypingEngineOptions) => {
     setStatus('idle');
     setCurrentWordIndex(0);
     setCurrentInput('');
-    setTypedWords([]);
+    setTypedWords((previous) => (previous.length === 0 ? previous : []));
     setFinalSummary(null);
     publishTypingClockSnapshot({
       status: 'idle',
@@ -152,9 +153,15 @@ export const useTypingEngine = (options: UseTypingEngineOptions) => {
     });
   }, [mode, modeValue, words.length]);
 
+  const wordsSignature = `${mode}:${modeValue}:${words.join('\u0000')}`;
+
   useEffect(() => {
+    if (wordsIdentityRef.current === wordsSignature) {
+      return;
+    }
+    wordsIdentityRef.current = wordsSignature;
     reset();
-  }, [words, mode, modeValue, reset]);
+  }, [reset, wordsSignature]);
 
   const finishTest = useCallback(
     (finalTypedWords: string[], finalWordIndex: number, finalActiveInput: string) => {

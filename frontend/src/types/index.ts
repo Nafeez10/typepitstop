@@ -33,6 +33,7 @@ export interface CustomThemePalette {
   accentText: string;
   error: string;
   border: string;
+  logo: string;
   isDark: boolean;
 }
 

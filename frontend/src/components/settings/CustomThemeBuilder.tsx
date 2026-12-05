@@ -3,6 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { AlertTriangle, Check, Download, Upload } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
+import BrandLogo from '@/components/common/BrandLogo';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -11,6 +12,7 @@ import type { TypingThemePalette } from '@/constants/themes';
 import {
   computeContrastRatio,
   customThemeFormSchema,
+  customThemeImportSchema,
   HEX_COLOR_REGEX,
   safeJsonParse,
   type CustomThemeFormValues,
@@ -40,6 +42,7 @@ const COLOR_FIELD_METADATA: Array<{
   { key: 'accentText', label: 'Accent Text', description: 'Text inside accent buttons' },
   { key: 'error', label: 'Error', description: 'Mistyped letters & validation alerts' },
   { key: 'border', label: 'Border', description: 'Subtle dividers & card borders' },
+  { key: 'logo', label: 'Logo', description: 'Single-color SVG header logo' },
 ];
 
 const toPaletteValues = (theme: TypingThemePalette): CustomThemeFormValues['palette'] => ({
@@ -51,6 +54,7 @@ const toPaletteValues = (theme: TypingThemePalette): CustomThemeFormValues['pale
   accentText: theme.accentText,
   error: theme.error,
   border: theme.border,
+  logo: theme.logo,
 });
 
 const CustomThemeBuilder = ({
@@ -102,12 +106,16 @@ const CustomThemeBuilder = ({
     if (computeContrastRatio(livePalette.accentText, livePalette.accent) < 4.5) {
       warnings.push('Accent button text vs accent contrast is below 4.5:1');
     }
+    if (computeContrastRatio(livePalette.logo, livePalette.bg) < 3.0) {
+      warnings.push('Logo vs background contrast is below 3.0:1');
+    }
     return warnings;
   }, [
     livePalette.accent,
     livePalette.accentText,
     livePalette.bg,
     livePalette.error,
+    livePalette.logo,
     livePalette.subText,
     livePalette.text,
   ]);
@@ -134,7 +142,7 @@ const CustomThemeBuilder = ({
   const handleImportJson = () => {
     try {
       const parsed = safeJsonParse(importText.trim());
-      const validated = customThemeFormSchema.parse(parsed);
+      const validated = customThemeImportSchema.parse(parsed);
       reset(validated);
       setShowImportBox(false);
       setImportText('');
@@ -204,23 +212,28 @@ const CustomThemeBuilder = ({
         }}
         className="rounded-xl border p-5"
       >
-        <div className="mb-4 flex items-center justify-between">
-          <div
-            style={{ backgroundColor: livePalette.bgSubtle, color: livePalette.subText }}
-            className="inline-flex gap-3 rounded-lg px-3 py-1 text-xs"
-          >
-            <span style={{ color: livePalette.accent }} className="font-semibold">
-              words
-            </span>
-            <span>25</span>
-            <span>50</span>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div style={{ color: livePalette.logo }} data-testid="preview-brand-logo">
+            <BrandLogo className="h-6 w-auto" label="Preview Typepitstop logo" />
           </div>
-          <span
-            style={{ backgroundColor: livePalette.accent, color: livePalette.accentText }}
-            className="rounded-md px-2.5 py-1 text-xs font-semibold"
-          >
-            Start Race
-          </span>
+          <div className="flex items-center gap-3">
+            <div
+              style={{ backgroundColor: livePalette.bgSubtle, color: livePalette.subText }}
+              className="inline-flex gap-3 rounded-lg px-3 py-1 text-xs"
+            >
+              <span style={{ color: livePalette.accent }} className="font-semibold">
+                words
+              </span>
+              <span>25</span>
+              <span>50</span>
+            </div>
+            <span
+              style={{ backgroundColor: livePalette.accent, color: livePalette.accentText }}
+              className="rounded-md px-2.5 py-1 text-xs font-semibold"
+            >
+              Start Race
+            </span>
+          </div>
         </div>
 
         <p className="font-mono-typing text-xl">
@@ -268,7 +281,7 @@ const CustomThemeBuilder = ({
           />
         </InputContainer>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {COLOR_FIELD_METADATA.map((field) => {
             const currentHex = livePalette[field.key];
             const safePickerHex = HEX_COLOR_REGEX.test(currentHex) ? currentHex : '#000000';

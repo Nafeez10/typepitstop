@@ -9,7 +9,9 @@
     "dev:backend": "npm --workspace=backend run dev",
     "dev:frontend": "npm --workspace=frontend run dev",
     "build": "npm --workspace=backend run build && npm --workspace=frontend run build",
-    "test": "npm --workspace=backend run test:unit && npm --workspace=frontend run test"
+    "test": "npm --workspace=backend run test:unit && npm --workspace=frontend run test",
+    "docker:local": "npm run build && docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --no-build",
+    "docker:reset-db": "docker compose down -v"
   }
 }
 

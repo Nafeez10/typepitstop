@@ -536,6 +536,7 @@ describe('Auth use cases & guest session cookie lifecycle', () => {
       accentText: '#09090b',
       error: '#ca4754',
       border: '#1c1c21',
+      logo: '#22d3ee',
       isDark: true,
     };
 
@@ -544,6 +545,7 @@ describe('Auth use cases & guest session cookie lifecycle', () => {
       name: 'Midnight Nitro',
       palette: samplePalette,
     });
+    expect(createdTheme.palette.logo).toBe('#22d3ee');
 
     const updatedUser = await updatePreferencesUseCase.execute({
       userId: user.id,

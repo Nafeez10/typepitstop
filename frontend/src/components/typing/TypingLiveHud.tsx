@@ -5,6 +5,10 @@ const TypingLiveHud = () => {
   const snapshot = useTypingClockSnapshot();
   const { preferences } = usePreferences();
 
+  if (snapshot.status === 'idle') {
+    return <div aria-live="off" className="mb-2 min-h-8" />;
+  }
+
   const progressLabel =
     snapshot.mode === 'time'
       ? `${snapshot.remainingSeconds ?? 0}`
@@ -13,7 +17,7 @@ const TypingLiveHud = () => {
   return (
     <div
       aria-live="off"
-      className="mb-2 flex min-h-7 items-center gap-6 font-mono-typing text-lg"
+      className="mb-2 flex min-h-8 items-center gap-6 font-mono-typing text-xl"
     >
       <span className="font-semibold text-[var(--tp-accent)]">{progressLabel}</span>
 

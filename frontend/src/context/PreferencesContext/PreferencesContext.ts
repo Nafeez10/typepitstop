@@ -26,6 +26,7 @@ export interface PreferencesContextValue {
   preferences: UserTypingPreferences;
   isFocusDimmed: boolean;
   setTypingActive: (active: boolean) => void;
+  notifyTypingKeystroke: () => void;
   setThemeId: (themeId: string) => void;
   setRaceIndicatorMode: (mode: RaceIndicatorMode) => void;
   setTrackPosition: (position: TrackPosition) => void;

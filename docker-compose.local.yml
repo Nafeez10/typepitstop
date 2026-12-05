@@ -1,0 +1,14 @@
+services:
+  migrate:
+    volumes:
+      - ./backend/dist:/app/backend/dist:ro
+
+  backend:
+    volumes:
+      - ./backend/dist:/app/backend/dist:ro
+
+  frontend:
+    volumes:
+      - ./frontend/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./frontend/dist:/usr/share/nginx/html:ro
+

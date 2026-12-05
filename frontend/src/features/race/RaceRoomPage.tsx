@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import PageLoader from '@/components/layout/PageLoader';
@@ -18,6 +18,8 @@ import {
 } from '@/hooks/useTypingEngine';
 import type { RaceRoomState, RankedRacePlayer } from '@/types';
 
+const EMPTY_WORDS: string[] = [];
+
 const RaceRoomPage = () => {
   const { roomCode } = useParams<{ roomCode: string }>();
   const navigate = useNavigate();
@@ -34,9 +36,14 @@ const RaceRoomPage = () => {
   const [joinError, setJoinError] = useState<string | null>(null);
 
   const normalizedRoomCode = roomCode?.trim().toUpperCase() ?? '';
+  const selfPlayerKeyRef = useRef<string | null>(selfPlayerKey);
+  const hasJoinedRoomRef = useRef(false);
+
+  selfPlayerKeyRef.current = selfPlayerKey;
 
   useEffect(() => {
     setSelfPlayerKey(playerKey);
+    selfPlayerKeyRef.current = playerKey;
   }, [playerKey]);
 
   useEffect(() => {
@@ -45,14 +52,25 @@ const RaceRoomPage = () => {
     }
 
     let active = true;
+    hasJoinedRoomRef.current = false;
+    setJoinError(null);
+    setRoom(null);
+    setRankings(null);
+    setCountdownWords([]);
+    setStartAtEpochMs(null);
+    setCountdownSecondsLeft(null);
+
     const unsubscribe = subscribe((event) => {
       if (!active) {
         return;
       }
 
       if (event.type === 'ROOM_JOINED' && event.roomCode === normalizedRoomCode) {
+        hasJoinedRoomRef.current = true;
+        setJoinError(null);
         setRoom(event.room);
         setSelfPlayerKey(event.selfPlayerKey);
+        selfPlayerKeyRef.current = event.selfPlayerKey;
         if (event.room.words.length > 0) {
           setCountdownWords(event.room.words);
         }
@@ -94,7 +112,7 @@ const RaceRoomPage = () => {
               accuracy: player.accuracy,
               finished: player.finished,
             })),
-            selfPlayerKey,
+            selfPlayerKeyRef.current,
           );
         }
       } else if (event.type === 'RACE_COUNTDOWN' && event.roomCode === normalizedRoomCode) {
@@ -109,7 +127,7 @@ const RaceRoomPage = () => {
         setCountdownSecondsLeft(0);
         setRoom((previous) => (previous ? { ...previous, status: 'RACING' } : previous));
       } else if (event.type === 'RACE_TICK' && event.roomCode === normalizedRoomCode) {
-        pushRaceTickPlayers(event.players, selfPlayerKey);
+        pushRaceTickPlayers(event.players, selfPlayerKeyRef.current);
       } else if (event.type === 'RACE_RESULTS' && event.roomCode === normalizedRoomCode) {
         setRankings(event.rankings);
         setRoom((previous) => (previous ? { ...previous, status: 'FINISHED' } : previous));
@@ -120,6 +138,7 @@ const RaceRoomPage = () => {
           event.code === 'ROOM_FULL' ||
           event.code === 'RACE_IN_PROGRESS'
         ) {
+          hasJoinedRoomRef.current = false;
           setJoinError(event.message);
         }
       }
@@ -140,9 +159,12 @@ const RaceRoomPage = () => {
     return () => {
       active = false;
       unsubscribe();
-      sendCommand({ type: 'ROOM_LEAVE', roomCode: normalizedRoomCode });
+      if (hasJoinedRoomRef.current) {
+        hasJoinedRoomRef.current = false;
+        sendCommand({ type: 'ROOM_LEAVE', roomCode: normalizedRoomCode });
+      }
     };
-  }, [ensureConnected, normalizedRoomCode, selfPlayerKey, sendCommand, subscribe]);
+  }, [ensureConnected, normalizedRoomCode, sendCommand, subscribe]);
 
   useEffect(() => {
     if (!startAtEpochMs || room?.status !== 'COUNTDOWN') {
@@ -199,7 +221,10 @@ const RaceRoomPage = () => {
     [normalizedRoomCode, sendCommand],
   );
 
-  const activeWords = countdownWords.length > 0 ? countdownWords : room?.words ?? [];
+  const activeWords = useMemo(
+    () => (countdownWords.length > 0 ? countdownWords : (room?.words ?? EMPTY_WORDS)),
+    [countdownWords, room?.words],
+  );
   const engine = useTypingEngine({
     words: activeWords,
     mode: 'race',
@@ -254,6 +279,7 @@ const RaceRoomPage = () => {
           }
           onStartRace={() => sendCommand({ type: 'RACE_START', roomCode: room.roomCode })}
           onLeaveRoom={() => {
+            hasJoinedRoomRef.current = false;
             sendCommand({ type: 'ROOM_LEAVE', roomCode: room.roomCode });
             navigate('/race');
           }}
@@ -277,7 +303,7 @@ const RaceRoomPage = () => {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center gap-6 px-4 py-8">
+    <main className="mx-auto flex w-full max-w-[1320px] flex-1 flex-col justify-center gap-6 px-6 py-6 sm:px-12">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3 font-mono-typing">
           <span className="rounded-md bg-[var(--tp-bg-subtle)] px-2.5 py-1 text-xs font-bold text-[var(--tp-accent)]">

@@ -46,7 +46,10 @@ export const mapCustomThemeRowToDomain = (row: CustomThemeRow): CustomTheme => (
   id: row.id,
   userId: row.userId,
   name: row.name,
-  palette: row.palette,
+  palette: {
+    ...row.palette,
+    logo: row.palette.logo ?? row.palette.accent,
+  },
   createdAt: row.createdAt,
   updatedAt: row.updatedAt,
 });

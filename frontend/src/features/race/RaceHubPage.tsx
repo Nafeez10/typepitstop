@@ -17,6 +17,7 @@ import {
   type JoinRoomFormValues,
 } from '@/schemas/room';
 import type { RaceMode } from '@/types';
+import { extractErrorMessage } from '@/utils/error';
 
 const RaceHubPage = () => {
   const navigate = useNavigate();
@@ -59,8 +60,14 @@ const RaceHubPage = () => {
 
   const handleJoinRoom = async (values: JoinRoomFormValues) => {
     const normalizedCode = values.roomCode.trim().toUpperCase();
-    await RacesAPI.getRoom(normalizedCode);
-    navigate(`/room/${normalizedCode}`);
+    try {
+      await RacesAPI.getRoom(normalizedCode);
+      navigate(`/room/${normalizedCode}`);
+    } catch (error) {
+      const message = extractErrorMessage(error);
+      joinForm.setError('roomCode', { message });
+      toast.error(message);
+    }
   };
 
   const handleUpdateGuestName = async (values: GuestDisplayNameFormValues) => {
@@ -69,7 +76,7 @@ const RaceHubPage = () => {
   };
 
   return (
-    <main className="mx-auto w-full max-w-5xl space-y-8 px-4 py-8">
+    <main className="mx-auto w-full max-w-[1160px] space-y-8 px-6 py-8 sm:px-12">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="flex items-center gap-2 text-3xl font-bold text-[var(--tp-text)]">

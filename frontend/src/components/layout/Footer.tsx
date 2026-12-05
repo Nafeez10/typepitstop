@@ -7,8 +7,8 @@ const Footer = () => {
 
   return (
     <footer
-      className={`mx-auto mt-auto flex w-full max-w-5xl flex-col items-center gap-4 px-4 py-6 text-xs text-[var(--tp-subtext)] transition-opacity duration-300 ${
-        isFocusDimmed ? 'opacity-10' : 'opacity-100'
+      className={`mx-auto mt-auto flex w-full max-w-[1320px] flex-col items-center gap-3 px-6 py-5 text-xs text-[var(--tp-subtext)] transition-opacity duration-300 sm:px-12 ${
+        isFocusDimmed ? 'pointer-events-none opacity-0' : 'opacity-100'
       }`}
     >
       <div className="flex flex-wrap items-center justify-center gap-2">

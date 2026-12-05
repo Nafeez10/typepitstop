@@ -1,6 +1,7 @@
 import { Flag, Keyboard, LogIn, LogOut, Palette, Settings, User as UserIcon } from 'lucide-react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import BrandLogo from '@/components/common/BrandLogo';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/context/AuthContext';
 import { usePreferences } from '@/context/PreferencesContext';
@@ -17,22 +18,24 @@ const Navbar = () => {
   };
 
   return (
-    <header
-      className={`mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-4 px-4 py-6 transition-opacity duration-300 ${
-        isFocusDimmed ? 'opacity-10' : 'opacity-100'
-      }`}
-    >
+    <header className="mx-auto flex w-full max-w-[1320px] flex-wrap items-center justify-between gap-4 px-6 py-6 sm:px-12">
       <div className="flex items-center gap-5">
-        <Link to="/" className="flex items-center gap-2.5 no-underline">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--tp-accent)] font-mono-typing text-xs font-bold text-[var(--tp-accent-text)]">
-            TP
-          </span>
-          <span className="font-mono-typing text-xl font-bold tracking-tight text-[var(--tp-text)]">
-            type<span className="text-[var(--tp-accent)]">pitstop</span>
-          </span>
+        <Link
+          to="/"
+          aria-label="TypePitStop Home"
+          className={`flex items-center text-[var(--tp-logo)] no-underline transition-opacity duration-300 ${
+            isFocusDimmed ? 'opacity-35' : 'opacity-100'
+          }`}
+        >
+          <BrandLogo className="h-8 w-auto sm:h-9" />
         </Link>
 
-        <nav aria-label="Primary navigation" className="flex items-center gap-1">
+        <nav
+          aria-label="Primary navigation"
+          className={`flex items-center gap-1 transition-opacity duration-300 ${
+            isFocusDimmed ? 'pointer-events-none opacity-0' : 'opacity-100'
+          }`}
+        >
           <NavLink
             to="/"
             end
@@ -80,7 +83,11 @@ const Navbar = () => {
         </nav>
       </div>
 
-      <div className="flex items-center gap-3">
+      <div
+        className={`flex items-center gap-3 transition-opacity duration-300 ${
+          isFocusDimmed ? 'pointer-events-none opacity-0' : 'opacity-100'
+        }`}
+      >
         <div className="hidden items-center gap-1.5 rounded-lg bg-[var(--tp-bg-subtle)] px-2.5 py-1.5 sm:flex">
           <Palette className="h-3.5 w-3.5 text-[var(--tp-subtext)]" aria-hidden="true" />
           <label htmlFor="theme-selector" className="sr-only">

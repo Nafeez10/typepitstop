@@ -52,6 +52,7 @@ const mapRecordToPalette = (record: CustomThemeRecord): TypingThemePalette => ({
   accentText: record.palette.accentText,
   error: record.palette.error,
   border: record.palette.border,
+  logo: record.palette.logo ?? record.palette.accent,
   isDark: record.palette.isDark,
   isCustom: true,
   guestOwned: false,
@@ -113,6 +114,7 @@ export const PreferencesProvider = ({ children }: Props) => {
   const [isTypingActive, setIsTypingActive] = useState(false);
   const [isDimSuppressed, setIsDimSuppressed] = useState(false);
 
+  const anchorPointerRef = useRef<{ x: number; y: number } | null>(null);
   const pendingPatchRef = useRef<Partial<UserTypingPreferences> & {
     preferredTheme?: string;
     preferredIndicator?: RaceIndicatorMode;
@@ -171,6 +173,7 @@ export const PreferencesProvider = ({ children }: Props) => {
                   accentText: draft.accentText,
                   error: draft.error,
                   border: draft.border,
+                  logo: draft.logo,
                   isDark: draft.isDark,
                 },
               });
@@ -189,35 +192,74 @@ export const PreferencesProvider = ({ children }: Props) => {
     }
   }, [isAuthenticated, refreshSession, user]);
 
-  // Accessible focus dimming restoration on interaction or focusin
+  // Accessible focus dimming restoration on interaction, window blur, or external focus
   useEffect(() => {
     if (!isTypingActive || !preferences.focusDimming) {
       setIsDimSuppressed(false);
+      anchorPointerRef.current = null;
       return;
     }
 
-    const restoreVisibility = () => setIsDimSuppressed(true);
+    const restoreVisibility = () => {
+      setIsDimSuppressed(true);
+    };
+
+    const handleMouseMove = (event: MouseEvent) => {
+      const anchor = anchorPointerRef.current;
+      if (!anchor) {
+        anchorPointerRef.current = { x: event.clientX, y: event.clientY };
+        return;
+      }
+      const movedDistance = Math.hypot(event.clientX - anchor.x, event.clientY - anchor.y);
+      if (movedDistance > 12) {
+        anchorPointerRef.current = { x: event.clientX, y: event.clientY };
+        restoreVisibility();
+      }
+    };
+
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && target.closest('[data-typing-arena="true"]')) {
+        return;
+      }
+      restoreVisibility();
+    };
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         restoreVisibility();
       }
     };
+
     const handleFocusIn = (event: FocusEvent) => {
       const target = event.target as HTMLElement | null;
-      if (target && target.closest('header, nav, footer, button')) {
+      if (target && target.closest('[data-typing-arena="true"]')) {
+        return;
+      }
+      if (target && target.closest('header, nav, footer, button, a, select, input')) {
         restoreVisibility();
       }
     };
 
-    window.addEventListener('mousemove', restoreVisibility, { passive: true });
-    window.addEventListener('pointerdown', restoreVisibility, { passive: true });
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        restoreVisibility();
+      }
+    };
+
+    window.addEventListener('mousemove', handleMouseMove, { passive: true });
+    window.addEventListener('pointerdown', handlePointerDown, { passive: true });
     window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('blur', restoreVisibility);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
     document.addEventListener('focusin', handleFocusIn);
 
     return () => {
-      window.removeEventListener('mousemove', restoreVisibility);
-      window.removeEventListener('pointerdown', restoreVisibility);
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('pointerdown', handlePointerDown);
       window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('blur', restoreVisibility);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
       document.removeEventListener('focusin', handleFocusIn);
     };
   }, [isTypingActive, preferences.focusDimming]);
@@ -225,8 +267,16 @@ export const PreferencesProvider = ({ children }: Props) => {
   const setTypingActive = useCallback((active: boolean) => {
     setIsTypingActive(active);
     if (active) {
+      anchorPointerRef.current = null;
       setIsDimSuppressed(false);
     }
+  }, []);
+
+  const notifyTypingKeystroke = useCallback(() => {
+    anchorPointerRef.current = null;
+    setIsDimSuppressed((currentlySuppressed) =>
+      currentlySuppressed ? false : currentlySuppressed,
+    );
   }, []);
 
   const customThemes = isAuthenticated ? serverCustomThemes : guestCustomThemes;
@@ -250,6 +300,7 @@ export const PreferencesProvider = ({ children }: Props) => {
       ['--tp-accent-text', theme.accentText],
       ['--tp-error', theme.error],
       ['--tp-border', theme.border],
+      ['--tp-logo', theme.logo],
     ];
     const rootStyle = document.documentElement.style;
     for (const [cssVar, hexValue] of tokens) {
@@ -412,6 +463,7 @@ export const PreferencesProvider = ({ children }: Props) => {
       preferences,
       isFocusDimmed,
       setTypingActive,
+      notifyTypingKeystroke,
       setThemeId,
       setRaceIndicatorMode,
       setTrackPosition,
@@ -429,6 +481,7 @@ export const PreferencesProvider = ({ children }: Props) => {
       preferences,
       isFocusDimmed,
       setTypingActive,
+      notifyTypingKeystroke,
       setThemeId,
       setRaceIndicatorMode,
       setTrackPosition,

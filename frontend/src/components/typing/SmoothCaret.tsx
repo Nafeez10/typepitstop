@@ -31,7 +31,7 @@ const SmoothCaret = ({
     x: 0,
     y: 4,
     width: 2.5,
-    height: 30,
+    height: 34,
   });
   const [isBlinking, setIsBlinking] = useState(true);
   const idleBlinkTimerRef = useRef<number | null>(null);

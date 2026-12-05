@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 export const BUILT_IN_THEME_IDS = new Set([
   'stealth',
+  'stealth-noir',
   'serika-dark',
   'dracula',
   'nord',
@@ -11,7 +12,7 @@ export const BUILT_IN_THEME_IDS = new Set([
 
 export const HEX_COLOR_REGEX = /^#[0-9a-fA-F]{6}$/;
 
-export const customThemePaletteSchema = z.object({
+const baseCustomThemePaletteSchema = z.object({
   bg: z.string().regex(HEX_COLOR_REGEX, 'Invalid hex color'),
   bgSubtle: z.string().regex(HEX_COLOR_REGEX, 'Invalid hex color'),
   text: z.string().regex(HEX_COLOR_REGEX, 'Invalid hex color'),
@@ -20,8 +21,14 @@ export const customThemePaletteSchema = z.object({
   accentText: z.string().regex(HEX_COLOR_REGEX, 'Invalid hex color'),
   error: z.string().regex(HEX_COLOR_REGEX, 'Invalid hex color'),
   border: z.string().regex(HEX_COLOR_REGEX, 'Invalid hex color'),
+  logo: z.string().regex(HEX_COLOR_REGEX, 'Invalid hex color').optional(),
   isDark: z.boolean(),
 });
+
+export const customThemePaletteSchema = baseCustomThemePaletteSchema.transform((palette) => ({
+  ...palette,
+  logo: palette.logo ?? palette.accent,
+}));
 
 export type CustomThemePalette = z.infer<typeof customThemePaletteSchema>;
 

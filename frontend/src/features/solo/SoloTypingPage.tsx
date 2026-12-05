@@ -86,45 +86,51 @@ const SoloTypingPage = () => {
   }, [engine, loadNewPassage]);
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-center gap-10 px-4 py-6">
-      <ModeConfigBar
-        mode={mode}
-        modeValue={modeValue}
-        punctuation={punctuation}
-        numbers={numbers}
-        onModeChange={(nextMode, defaultValue) => {
-          setMode(nextMode);
-          setModeValue(defaultValue);
-        }}
-        onModeValueChange={(nextValue) => setModeValue(nextValue)}
-        onTogglePunctuation={() => setPunctuation((previous) => !previous)}
-        onToggleNumbers={() => setNumbers((previous) => !previous)}
-      />
+    <main className="mx-auto flex w-full max-w-[1320px] flex-1 flex-col items-center px-6 py-2 sm:px-12">
+      <div className="pt-2 pb-4">
+        <ModeConfigBar
+          mode={mode}
+          modeValue={modeValue}
+          punctuation={punctuation}
+          numbers={numbers}
+          onModeChange={(nextMode, defaultValue) => {
+            setMode(nextMode);
+            setModeValue(defaultValue);
+          }}
+          onModeValueChange={(nextValue) => setModeValue(nextValue)}
+          onTogglePunctuation={() => setPunctuation((previous) => !previous)}
+          onToggleNumbers={() => setNumbers((previous) => !previous)}
+        />
+      </div>
 
-      {engine.status === 'finished' && engine.finalSummary ? (
-        <TestResultsPanel
-          summary={engine.finalSummary}
-          isPersonalBest={isPersonalBest}
-          isAuthenticated={isAuthenticated}
-          isSaving={isSavingResult}
-          onRestart={handleRestart}
-        />
-      ) : (
-        <TypingArena
-          words={words}
-          currentWordIndex={engine.currentWordIndex}
-          currentInput={engine.currentInput}
-          typedWords={engine.typedWords}
-          status={engine.status}
-          disabled={isLoadingPassage}
-          subtitleLabel={punctuation || numbers ? 'english +' : 'english'}
-          onInputChange={engine.handleInputChange}
-          onKeyDown={engine.handleKeyDown}
-          onCompositionStart={engine.handleCompositionStart}
-          onCompositionEnd={engine.handleCompositionEnd}
-          onRestart={handleRestart}
-        />
-      )}
+      <div className="flex w-full flex-1 flex-col items-center justify-center pb-8">
+        {engine.status === 'finished' && engine.finalSummary ? (
+          <TestResultsPanel
+            summary={engine.finalSummary}
+            mode={mode}
+            modeValue={modeValue}
+            isPersonalBest={isPersonalBest}
+            isAuthenticated={isAuthenticated}
+            isSaving={isSavingResult}
+            onRestart={handleRestart}
+          />
+        ) : (
+          <TypingArena
+            words={words}
+            currentWordIndex={engine.currentWordIndex}
+            currentInput={engine.currentInput}
+            typedWords={engine.typedWords}
+            status={engine.status}
+            disabled={isLoadingPassage}
+            subtitleLabel={punctuation || numbers ? 'english +' : 'english'}
+            onInputChange={engine.handleInputChange}
+            onKeyDown={engine.handleKeyDown}
+            onCompositionStart={engine.handleCompositionStart}
+            onCompositionEnd={engine.handleCompositionEnd}
+            onRestart={handleRestart}
+          />
+        )}
+      </div>
     </main>
   );
 };

@@ -33,11 +33,11 @@ const ModeConfigBar = ({
     <div
       role="toolbar"
       aria-label="Typing test configuration"
-      className={`mx-auto flex flex-wrap items-center justify-center gap-3 text-xs font-medium transition-opacity duration-300 ${
-        isFocusDimmed ? 'opacity-10' : 'opacity-100'
+      className={`mx-auto flex flex-wrap items-center justify-center gap-2.5 text-[11px] sm:text-xs font-medium transition-opacity duration-300 ${
+        isFocusDimmed ? 'pointer-events-none opacity-0' : 'opacity-100'
       }`}
     >
-      <div className="flex items-center gap-1 rounded-lg bg-[var(--tp-bg-subtle)] px-2.5 py-1.5">
+      <div className="flex items-center gap-1 rounded-lg bg-[var(--tp-bg-subtle)] px-2 py-1">
         <button
           type="button"
           onClick={onTogglePunctuation}
@@ -66,7 +66,7 @@ const ModeConfigBar = ({
         </button>
       </div>
 
-      <div className="flex items-center gap-1 rounded-lg bg-[var(--tp-bg-subtle)] px-2.5 py-1.5">
+      <div className="flex items-center gap-1 rounded-lg bg-[var(--tp-bg-subtle)] px-2 py-1">
         <button
           type="button"
           onClick={() => onModeChange('time', 30)}
@@ -108,7 +108,7 @@ const ModeConfigBar = ({
         </button>
       </div>
 
-      <div className="flex items-center gap-1 rounded-lg bg-[var(--tp-bg-subtle)] px-2.5 py-1.5 font-mono-typing">
+      <div className="flex items-center gap-1 rounded-lg bg-[var(--tp-bg-subtle)] px-2 py-1 font-mono-typing">
         {mode === 'time' &&
           TIME_MODE_OPTIONS.map((secondsOption) => (
             <button

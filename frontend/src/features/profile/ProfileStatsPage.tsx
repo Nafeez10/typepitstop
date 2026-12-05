@@ -3,6 +3,7 @@ import { useTestHistory, useUserStats } from '@/api/routes/TypingAPI';
 import PageLoader from '@/components/layout/PageLoader';
 import StatsOverviewCards from '@/components/stats/StatsOverviewCards';
 import TestHistoryTable from '@/components/stats/TestHistoryTable';
+import WpmHistoryChart from '@/components/stats/WpmHistoryChart';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/context/AuthContext';
 import type { TypingMode } from '@/types';
@@ -22,7 +23,7 @@ const ProfileStatsPage = () => {
   }
 
   return (
-    <main className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8">
+    <main className="mx-auto w-full max-w-[1160px] space-y-6 px-6 py-8 sm:px-12">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-[var(--tp-text)]">{user?.username}</h1>
@@ -52,6 +53,7 @@ const ProfileStatsPage = () => {
       </div>
 
       <StatsOverviewCards stats={stats} />
+      <WpmHistoryChart results={results} />
       <TestHistoryTable results={results} />
     </main>
   );

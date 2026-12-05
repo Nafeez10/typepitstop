@@ -21,7 +21,7 @@ interface Props {
   onRestart?: () => void;
 }
 
-const LINE_HEIGHT_PX = 41.6;
+const LINE_HEIGHT_PX = 44;
 
 const TypingArena = ({
   words,
@@ -38,7 +38,7 @@ const TypingArena = ({
   onCompositionEnd,
   onRestart,
 }: Props) => {
-  const { preferences } = usePreferences();
+  const { preferences, isFocusDimmed, notifyTypingKeystroke } = usePreferences();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const [isFocused, setIsFocused] = useState(true);
@@ -46,14 +46,59 @@ const TypingArena = ({
   const tabPressedRecentlyRef = useRef(false);
 
   const focusInput = useCallback(() => {
-    if (!disabled) {
+    if (!disabled && status !== 'finished') {
       inputRef.current?.focus({ preventScroll: true });
     }
-  }, [disabled]);
+  }, [disabled, status]);
+
+  const handleArenaClick = useCallback(() => {
+    focusInput();
+    if (status === 'running') {
+      notifyTypingKeystroke();
+    }
+  }, [focusInput, notifyTypingKeystroke, status]);
 
   useEffect(() => {
     focusInput();
   }, [words, disabled, focusInput]);
+
+  useEffect(() => {
+    if (disabled || status === 'finished') {
+      return;
+    }
+
+    const handleGlobalKeyDown = (event: KeyboardEvent) => {
+      if (isFocused) {
+        return;
+      }
+      if (event.metaKey || event.ctrlKey || event.altKey) {
+        return;
+      }
+      if (event.key.length > 1 && event.key !== 'Backspace') {
+        return;
+      }
+      if (document.querySelector('dialog[open]')) {
+        return;
+      }
+
+      const activeElement = document.activeElement as HTMLElement | null;
+      if (
+        activeElement &&
+        activeElement !== inputRef.current &&
+        activeElement.closest('input, textarea, select, [contenteditable="true"]')
+      ) {
+        return;
+      }
+
+      focusInput();
+      notifyTypingKeystroke();
+    };
+
+    window.addEventListener('keydown', handleGlobalKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleGlobalKeyDown);
+    };
+  }, [disabled, focusInput, isFocused, notifyTypingKeystroke, status]);
 
   const measureTrackScroll = useCallback(() => {
     const trackElement = trackRef.current;
@@ -105,8 +150,12 @@ const TypingArena = ({
   const raceHeadroomPx = showInlineOpponents ? 44 : 0;
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col items-center">
-      <div className="mb-1 flex items-center gap-1.5 text-xs text-[var(--tp-subtext)]">
+    <div className="mx-auto flex w-full max-w-[1220px] flex-col items-center">
+      <div
+        className={`mb-2 flex items-center gap-1.5 text-sm text-[var(--tp-subtext)] transition-opacity duration-300 ${
+          isFocusDimmed ? 'pointer-events-none opacity-0' : 'opacity-100'
+        }`}
+      >
         <Globe className="h-3.5 w-3.5" aria-hidden="true" />
         <span>{subtitleLabel}</span>
       </div>
@@ -116,7 +165,8 @@ const TypingArena = ({
       </div>
 
       <div
-        onClick={focusInput}
+        data-typing-arena="true"
+        onClick={handleArenaClick}
         className="relative w-full cursor-text"
       >
         <input
@@ -131,9 +181,15 @@ const TypingArena = ({
           spellCheck={false}
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
-          onChange={(event) => onInputChange(event.target.value)}
+          onChange={(event) => {
+            notifyTypingKeystroke();
+            onInputChange(event.target.value);
+          }}
           onCompositionStart={onCompositionStart}
-          onCompositionEnd={(event) => onCompositionEnd(event.currentTarget.value)}
+          onCompositionEnd={(event) => {
+            notifyTypingKeystroke();
+            onCompositionEnd(event.currentTarget.value);
+          }}
           onKeyDown={(event) => {
             if (event.key === 'Tab' && onRestart) {
               event.preventDefault();
@@ -149,6 +205,14 @@ const TypingArena = ({
               onRestart();
               return;
             }
+            if (
+              event.key !== 'Escape' &&
+              !event.metaKey &&
+              !event.ctrlKey &&
+              !event.altKey
+            ) {
+              notifyTypingKeystroke();
+            }
             onKeyDown(event.key);
           }}
           className="pointer-events-none absolute opacity-0"
@@ -156,7 +220,7 @@ const TypingArena = ({
 
         <div
           style={{
-            height: `calc(3 * 2.6rem + ${raceHeadroomPx}px)`,
+            height: `calc(3 * 2.75rem + ${raceHeadroomPx}px)`,
             paddingTop: `${raceHeadroomPx}px`,
           }}
           className="relative w-full overflow-hidden"
@@ -166,8 +230,8 @@ const TypingArena = ({
             style={{
               transform: `translate3d(0, -${trackOffsetPx}px, 0)`,
             }}
-            className={`tp-words-track relative flex flex-wrap font-mono-typing text-[1.65rem] select-none transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-              !isFocused && !disabled && status !== 'finished' ? 'opacity-35' : 'opacity-100'
+            className={`tp-words-track relative flex flex-wrap font-mono-typing text-[1.6rem] sm:text-[1.8rem] md:text-[1.9rem] select-none transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              !isFocused && !disabled && status !== 'finished' ? 'opacity-50' : 'opacity-100'
             }`}
           >
             <SmoothCaret
@@ -209,7 +273,9 @@ const TypingArena = ({
           onClick={onRestart}
           aria-label="Restart typing test"
           title="Restart test (Tab + Enter)"
-          className="mt-6 rounded-lg p-2.5 text-[var(--tp-subtext)] transition-colors hover:bg-[var(--tp-bg-subtle)] hover:text-[var(--tp-text)] cursor-pointer"
+          className={`mt-5 rounded-lg p-2.5 text-[var(--tp-subtext)] transition-all duration-300 hover:bg-[var(--tp-bg-subtle)] hover:text-[var(--tp-text)] cursor-pointer ${
+            isFocusDimmed ? 'pointer-events-none opacity-0' : 'opacity-100'
+          }`}
         >
           <RotateCcw className="h-4 w-4" aria-hidden="true" />
         </button>
