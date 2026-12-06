@@ -3,6 +3,7 @@ import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import BrandLogo from '@/components/common/BrandLogo';
 import { Button } from '@/components/ui/button';
+import { GlideSelect } from '@/components/ui/glide-select';
 import { useAuth } from '@/context/AuthContext';
 import { usePreferences } from '@/context/PreferencesContext';
 
@@ -88,27 +89,36 @@ const Navbar = () => {
           isFocusDimmed ? 'pointer-events-none opacity-0' : 'opacity-100'
         }`}
       >
-        <div className="hidden items-center gap-1.5 rounded-lg bg-[var(--tp-bg-subtle)] px-2.5 py-1.5 sm:flex">
+        <div className="hidden items-center gap-1.5 sm:flex">
           <Palette className="h-3.5 w-3.5 text-[var(--tp-subtext)]" aria-hidden="true" />
           <label htmlFor="theme-selector" className="sr-only">
             Color theme
           </label>
-          <select
+          <GlideSelect
             id="theme-selector"
+            ariaLabel="Color theme"
             value={themeId}
-            onChange={(event) => setThemeId(event.target.value)}
-            className="cursor-pointer bg-transparent text-xs font-medium text-[var(--tp-text)] outline-none"
-          >
-            {allThemes.map((themeOption) => (
-              <option
-                key={themeOption.id}
-                value={themeOption.id}
-                className="bg-[#0b0b0d] text-[#e4e4e7]"
-              >
-                {themeOption.label}
-              </option>
-            ))}
-          </select>
+            onChange={(nextThemeId) => setThemeId(nextThemeId)}
+            options={allThemes.map((themeOption) => ({
+              value: themeOption.id,
+              textValue: themeOption.label,
+              tag: themeOption.isCustom ? 'custom' : undefined,
+              label: (
+                <span className="inline-flex items-center gap-2">
+                  <span
+                    aria-hidden="true"
+                    className="inline-block size-2.5 shrink-0 rounded-full border border-[var(--tp-border)]"
+                    style={{ backgroundColor: themeOption.accent }}
+                  />
+                  <span>{themeOption.label}</span>
+                </span>
+              ),
+            }))}
+            size="md"
+            radius={10}
+            menuWidth={210}
+            align="right"
+          />
         </div>
 
         {isAuthenticated ? (

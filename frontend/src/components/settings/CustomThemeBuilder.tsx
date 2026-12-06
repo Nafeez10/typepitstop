@@ -1,11 +1,12 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertTriangle, Check, Download, Upload } from 'lucide-react';
+import { AlertTriangle, Check, ClipboardPaste, Copy } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import BrandLogo from '@/components/common/BrandLogo';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { ColorPicker } from '@/components/ui/color-picker';
 import { Input } from '@/components/ui/input';
 import InputContainer from '@/components/ui/InputContainer';
 import type { TypingThemePalette } from '@/constants/themes';
@@ -44,6 +45,21 @@ const COLOR_FIELD_METADATA: Array<{
   { key: 'border', label: 'Border', description: 'Subtle dividers & card borders' },
   { key: 'logo', label: 'Logo', description: 'Single-color SVG header logo' },
 ];
+
+const CUSTOM_THEME_SWATCHES = [
+  '#000000',
+  '#0e1012',
+  '#1a1d20',
+  '#5e676e',
+  '#9aa4ac',
+  '#d1d1d1',
+  '#ffffff',
+  '#e2b714',
+  '#ca4754',
+  '#38bdf8',
+  '#4ade80',
+  '#ff79c6',
+] as const;
 
 const toPaletteValues = (theme: TypingThemePalette): CustomThemeFormValues['palette'] => ({
   bg: theme.bg,
@@ -129,7 +145,7 @@ const CustomThemeBuilder = ({
     toast.success(editingTheme ? 'Custom theme updated' : 'Custom theme created and applied');
   };
 
-  const handleExportJson = async () => {
+  const handleCopyJson = async () => {
     const jsonPayload = JSON.stringify(
       { name: watch('name'), palette: livePalette },
       null,
@@ -139,14 +155,14 @@ const CustomThemeBuilder = ({
     toast.success('Theme JSON copied to clipboard');
   };
 
-  const handleImportJson = () => {
+  const handleApplyPastedJson = () => {
     try {
       const parsed = safeJsonParse(importText.trim());
       const validated = customThemeImportSchema.parse(parsed);
       reset(validated);
       setShowImportBox(false);
       setImportText('');
-      toast.success('Imported theme palette into editor');
+      toast.success('Applied theme palette to editor');
     } catch {
       toast.error('Invalid theme JSON. Expected { name, palette } with #RRGGBB hex colors.');
     }
@@ -165,17 +181,17 @@ const CustomThemeBuilder = ({
         </div>
 
         <div className="flex items-center gap-2">
-          <Button variant="secondary" size="sm" onClick={handleExportJson}>
-            <Download className="h-3.5 w-3.5" aria-hidden="true" />
-            Export JSON
+          <Button variant="secondary" size="sm" onClick={handleCopyJson}>
+            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+            Copy JSON
           </Button>
           <Button
             variant="secondary"
             size="sm"
             onClick={() => setShowImportBox((previous) => !previous)}
           >
-            <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-            Import JSON
+            <ClipboardPaste className="h-3.5 w-3.5" aria-hidden="true" />
+            Paste JSON
           </Button>
         </div>
       </div>
@@ -191,13 +207,13 @@ const CustomThemeBuilder = ({
             value={importText}
             onChange={(event) => setImportText(event.target.value)}
             placeholder='{"name":"My Theme","palette":{"bg":"#000000",...}}'
-            className="w-full rounded-md border border-[var(--tp-border)] bg-[var(--tp-bg-subtle)] p-2 font-mono-typing text-xs text-[var(--tp-text)]"
+            className="w-full rounded-md border border-[var(--tp-border)] bg-[var(--tp-bg-subtle)] p-2 font-mono-typing text-xs text-[var(--tp-text)] transition-colors focus-visible:border-[var(--tp-accent)] focus-visible:outline-none"
           />
           <div className="flex justify-end gap-2">
             <Button variant="ghost" size="sm" onClick={() => setShowImportBox(false)}>
               Cancel
             </Button>
-            <Button size="sm" onClick={handleImportJson}>
+            <Button size="sm" onClick={handleApplyPastedJson}>
               Apply JSON
             </Button>
           </div>
@@ -301,23 +317,24 @@ const CustomThemeBuilder = ({
                 <span className="text-[11px] text-[var(--tp-subtext)]">{field.description}</span>
 
                 <div className="mt-1 flex items-center gap-2">
-                  <input
-                    type="color"
-                    aria-label={`${field.label} color picker`}
+                  <ColorPicker
                     value={safePickerHex}
-                    onChange={(event) =>
-                      setValue(`palette.${field.key}`, event.target.value, {
+                    alpha={false}
+                    showValue={false}
+                    swatches={CUSTOM_THEME_SWATCHES}
+                    ariaLabel={`${field.label} color picker`}
+                    onChange={(nextHex) =>
+                      setValue(`palette.${field.key}`, nextHex, {
                         shouldValidate: true,
                         shouldDirty: true,
                       })
                     }
-                    className="h-9 w-11 cursor-pointer rounded border border-[var(--tp-border)] bg-transparent p-0.5"
                   />
                   <Input
                     id={`color-${field.key}`}
                     type="text"
                     spellCheck={false}
-                    className="min-h-9 font-mono-typing text-xs uppercase"
+                    className="h-9 min-h-9 font-mono-typing text-xs uppercase"
                     aria-invalid={Boolean(fieldError)}
                     {...register(`palette.${field.key}`)}
                   />

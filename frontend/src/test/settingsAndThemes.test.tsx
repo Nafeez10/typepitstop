@@ -148,6 +148,10 @@ describe('Live typing HUD, theme security validation & custom theme builder', ()
       />,
     );
 
+    expect(screen.getByRole('button', { name: 'Copy JSON' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Paste JSON' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Export JSON' })).not.toBeInTheDocument();
+
     const primaryTextInput = screen.getByLabelText('Primary / Typed') as HTMLInputElement;
     const logoInput = screen.getByLabelText('Logo') as HTMLInputElement;
     fireEvent.change(primaryTextInput, { target: { value: '#000000' } });

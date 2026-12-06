@@ -89,3 +89,10 @@ dialog.tp-animated-dialog[open] {
     transition-duration: 0ms !important;
   }
 }
+
+@keyframes gs-swap {
+  from {
+    opacity: 0.6;
+    filter: blur(2px);
+  }
+}
