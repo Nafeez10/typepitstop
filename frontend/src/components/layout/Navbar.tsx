@@ -1,16 +1,52 @@
+import type { ComponentPropsWithoutRef } from 'react';
 import { Flag, Keyboard, LogIn, LogOut, Palette, Settings, User as UserIcon } from 'lucide-react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import BrandLogo from '@/components/common/BrandLogo';
 import { Button } from '@/components/ui/button';
 import { GlideSelect } from '@/components/ui/glide-select';
+import { PillNav, type PillNavItem } from '@/components/ui/pill-nav';
 import { useAuth } from '@/context/AuthContext';
 import { usePreferences } from '@/context/PreferencesContext';
+
+interface RouterPillLinkProps extends Omit<ComponentPropsWithoutRef<typeof Link>, 'to'> {
+  href?: string;
+}
+
+const RouterPillLink = ({ href = '/', ...props }: RouterPillLinkProps) => (
+  <Link to={href} {...props} />
+);
+
+const NAV_ITEMS: readonly PillNavItem[] = [
+  {
+    label: 'Solo',
+    href: '/',
+    icon: <Keyboard aria-hidden="true" />,
+    ariaLabel: 'Solo Practice',
+  },
+  {
+    label: 'Pit Race',
+    href: '/race',
+    icon: <Flag aria-hidden="true" />,
+    ariaLabel: 'Pit Race Rooms',
+  },
+  {
+    label: 'Settings',
+    href: '/settings',
+    icon: <Settings aria-hidden="true" />,
+    ariaLabel: 'Settings and themes',
+  },
+];
 
 const Navbar = () => {
   const { isAuthenticated, displayName, logout } = useAuth();
   const { themeId, allThemes, isFocusDimmed, setThemeId } = usePreferences();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const activeNavHref = location.pathname.startsWith('/room/')
+    ? '/race'
+    : location.pathname;
 
   const handleLogout = async () => {
     await logout();
@@ -31,57 +67,22 @@ const Navbar = () => {
           <BrandLogo className="h-8 w-auto sm:h-9" />
         </Link>
 
-        <nav
-          aria-label="Primary navigation"
-          className={`flex items-center gap-1 transition-opacity duration-300 ${
+        <PillNav
+          items={NAV_ITEMS}
+          activeHref={activeNavHref}
+          linkComponent={RouterPillLink}
+          theme="tp"
+          size="sm"
+          surface="solid"
+          itemStyle="plain"
+          hoverEffect="glide"
+          indicator="pill"
+          collapse="never"
+          ariaLabel="Primary navigation"
+          className={`transition-opacity duration-300 ${
             isFocusDimmed ? 'pointer-events-none opacity-0' : 'opacity-100'
           }`}
-        >
-          <NavLink
-            to="/"
-            end
-            title="Solo Practice"
-            className={({ isActive }) =>
-              `inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors ${
-                isActive
-                  ? 'text-[var(--tp-accent)]'
-                  : 'text-[var(--tp-subtext)] hover:text-[var(--tp-text)]'
-              }`
-            }
-          >
-            <Keyboard className="h-4 w-4" aria-hidden="true" />
-            <span className="hidden sm:inline">Solo</span>
-          </NavLink>
-          <NavLink
-            to="/race"
-            title="Pit Race Rooms"
-            className={({ isActive }) =>
-              `inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors ${
-                isActive
-                  ? 'text-[var(--tp-accent)]'
-                  : 'text-[var(--tp-subtext)] hover:text-[var(--tp-text)]'
-              }`
-            }
-          >
-            <Flag className="h-4 w-4" aria-hidden="true" />
-            <span className="hidden sm:inline">Pit Race</span>
-          </NavLink>
-          <NavLink
-            to="/settings"
-            title="Settings & Custom Themes"
-            aria-label="Settings and themes"
-            className={({ isActive }) =>
-              `inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors ${
-                isActive
-                  ? 'text-[var(--tp-accent)]'
-                  : 'text-[var(--tp-subtext)] hover:text-[var(--tp-text)]'
-              }`
-            }
-          >
-            <Settings className="h-4 w-4" aria-hidden="true" />
-            <span className="hidden sm:inline">Settings</span>
-          </NavLink>
-        </nav>
+        />
       </div>
 
       <div
