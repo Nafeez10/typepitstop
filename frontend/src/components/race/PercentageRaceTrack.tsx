@@ -1,7 +1,5 @@
-import { Flag } from 'lucide-react';
 import { getRacerColor } from '@/constants/race';
 import { useRaceTickPlayers } from '@/hooks/useRaceTickStore';
-import { getInitials } from '@/utils/user';
 
 interface Props {
   selfPlayerKey: string | null;
@@ -17,16 +15,11 @@ const PercentageRaceTrack = ({ selfPlayerKey }: Props) => {
   return (
     <section
       aria-label="Live race percentage progress"
-      className="w-full rounded-xl border border-[var(--tp-border)] bg-[var(--tp-bg-subtle)] p-4"
+      className="w-full border-y border-[var(--tp-border)] bg-[var(--tp-bg-subtle)]/40 px-3 py-3"
     >
-      <div className="mb-3 flex items-center justify-between text-xs text-[var(--tp-subtext)]">
-        <span className="font-mono-typing font-semibold uppercase tracking-wider text-[var(--tp-text)]">
-          Pit-Lane Progress
-        </span>
-        <span className="flex items-center gap-1">
-          <Flag className="h-3.5 w-3.5 text-[var(--tp-accent)]" aria-hidden="true" />
-          Highest WPM wins
-        </span>
+      <div className="mb-2.5 flex items-center justify-between font-mono-typing text-[10px] uppercase tracking-[0.16em] text-[var(--tp-subtext)]">
+        <span>LIVE TELEMETRY</span>
+        <span>NET WPM WINS</span>
       </div>
 
       <div className="flex flex-col gap-2.5">
@@ -38,25 +31,27 @@ const PercentageRaceTrack = ({ selfPlayerKey }: Props) => {
 
           return (
             <div key={player.playerKey} className="flex flex-col gap-1">
-              <div className="flex items-center justify-between text-xs">
-                <div className="flex items-center gap-2">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <div className="flex min-w-0 items-center gap-2">
                   <span
-                    style={{ backgroundColor: racerColor.hex, color: '#111114' }}
-                    className="inline-flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold"
-                  >
-                    {getInitials(player.displayName)}
+                    style={{ backgroundColor: racerColor.hex }}
+                    className="h-3.5 w-[3px] shrink-0 rounded-[1px]"
+                    aria-hidden="true"
+                  />
+                  <span className="shrink-0 font-mono-typing text-[10px] font-bold tabular-nums text-[var(--tp-subtext)]">
+                    P{player.seatIndex + 1}
                   </span>
-                  <span className="font-medium text-[var(--tp-text)]">
+                  <span className="truncate font-medium text-[var(--tp-text)]">
                     {player.displayName}
-                    {isSelf && (
-                      <span className="ml-1.5 rounded bg-[var(--tp-bg)] px-1.5 py-0.5 text-[10px] text-[var(--tp-accent)]">
-                        You
-                      </span>
-                    )}
                   </span>
+                  {isSelf && (
+                    <span className="shrink-0 font-mono-typing text-[10px] font-semibold text-[var(--tp-text)]">
+                      [you]
+                    </span>
+                  )}
                 </div>
 
-                <div className="flex items-center gap-3 font-mono-typing">
+                <div className="flex shrink-0 items-center gap-3 font-mono-typing tabular-nums">
                   <span className="text-[var(--tp-subtext)]">{clampedPct.toFixed(0)}%</span>
                   <span className="min-w-[64px] text-right font-semibold text-[var(--tp-accent)]">
                     {Math.round(player.wpm)} wpm
@@ -70,14 +65,14 @@ const PercentageRaceTrack = ({ selfPlayerKey }: Props) => {
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={Math.round(clampedPct)}
-                className="relative h-2.5 w-full overflow-hidden rounded-full bg-[var(--tp-bg)]"
+                className="relative h-1.5 w-full overflow-hidden rounded-[2px] bg-[var(--tp-bg)]"
               >
                 <div
                   style={{
                     backgroundColor: racerColor.hex,
                     transform: `scaleX(${scaleRatio})`,
                   }}
-                  className="h-full w-full origin-left rounded-full transition-transform duration-100 ease-linear"
+                  className="h-full w-full origin-left rounded-[2px] transition-transform duration-100 ease-linear"
                 />
               </div>
             </div>
@@ -89,4 +84,3 @@ const PercentageRaceTrack = ({ selfPlayerKey }: Props) => {
 };
 
 export default PercentageRaceTrack;
-

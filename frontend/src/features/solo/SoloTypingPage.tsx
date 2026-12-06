@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { TypingAPI } from '@/api/routes/TypingAPI';
+import RaceIntroModal from '@/components/race/RaceIntroModal';
 import ModeConfigBar from '@/components/typing/ModeConfigBar';
 import TestResultsPanel from '@/components/typing/TestResultsPanel';
 import TypingArena from '@/components/typing/TypingArena';
@@ -18,6 +19,7 @@ const SoloTypingPage = () => {
   const [isLoadingPassage, setIsLoadingPassage] = useState(true);
   const [isSavingResult, setIsSavingResult] = useState(false);
   const [isPersonalBest, setIsPersonalBest] = useState(false);
+  const [focusSignal, setFocusSignal] = useState(0);
   const passageTokenRef = useRef<string | null>(null);
 
   const loadNewPassage = useCallback(async () => {
@@ -86,51 +88,49 @@ const SoloTypingPage = () => {
   }, [engine, loadNewPassage]);
 
   return (
-    <main className="mx-auto flex w-full max-w-[1320px] flex-1 flex-col items-center px-6 py-2 sm:px-12">
-      <div className="pt-2 pb-4">
-        <ModeConfigBar
+    <main className="mx-auto flex w-full max-w-[1320px] flex-1 flex-col items-center justify-center gap-8 px-6 pt-4 pb-12 sm:gap-10 sm:px-12">
+      <RaceIntroModal onDismiss={() => setFocusSignal((previous) => previous + 1)} />
+
+      <ModeConfigBar
+        mode={mode}
+        modeValue={modeValue}
+        punctuation={punctuation}
+        numbers={numbers}
+        onModeChange={(nextMode, defaultValue) => {
+          setMode(nextMode);
+          setModeValue(defaultValue);
+        }}
+        onModeValueChange={(nextValue) => setModeValue(nextValue)}
+        onTogglePunctuation={() => setPunctuation((previous) => !previous)}
+        onToggleNumbers={() => setNumbers((previous) => !previous)}
+      />
+
+      {engine.status === 'finished' && engine.finalSummary ? (
+        <TestResultsPanel
+          summary={engine.finalSummary}
           mode={mode}
           modeValue={modeValue}
-          punctuation={punctuation}
-          numbers={numbers}
-          onModeChange={(nextMode, defaultValue) => {
-            setMode(nextMode);
-            setModeValue(defaultValue);
-          }}
-          onModeValueChange={(nextValue) => setModeValue(nextValue)}
-          onTogglePunctuation={() => setPunctuation((previous) => !previous)}
-          onToggleNumbers={() => setNumbers((previous) => !previous)}
+          isPersonalBest={isPersonalBest}
+          isAuthenticated={isAuthenticated}
+          isSaving={isSavingResult}
+          onRestart={handleRestart}
         />
-      </div>
-
-      <div className="flex w-full flex-1 flex-col items-center justify-center pb-8">
-        {engine.status === 'finished' && engine.finalSummary ? (
-          <TestResultsPanel
-            summary={engine.finalSummary}
-            mode={mode}
-            modeValue={modeValue}
-            isPersonalBest={isPersonalBest}
-            isAuthenticated={isAuthenticated}
-            isSaving={isSavingResult}
-            onRestart={handleRestart}
-          />
-        ) : (
-          <TypingArena
-            words={words}
-            currentWordIndex={engine.currentWordIndex}
-            currentInput={engine.currentInput}
-            typedWords={engine.typedWords}
-            status={engine.status}
-            disabled={isLoadingPassage}
-            subtitleLabel={punctuation || numbers ? 'english +' : 'english'}
-            onInputChange={engine.handleInputChange}
-            onKeyDown={engine.handleKeyDown}
-            onCompositionStart={engine.handleCompositionStart}
-            onCompositionEnd={engine.handleCompositionEnd}
-            onRestart={handleRestart}
-          />
-        )}
-      </div>
+      ) : (
+        <TypingArena
+          words={words}
+          currentWordIndex={engine.currentWordIndex}
+          currentInput={engine.currentInput}
+          typedWords={engine.typedWords}
+          status={engine.status}
+          disabled={isLoadingPassage}
+          focusSignal={focusSignal}
+          onInputChange={engine.handleInputChange}
+          onKeyDown={engine.handleKeyDown}
+          onCompositionStart={engine.handleCompositionStart}
+          onCompositionEnd={engine.handleCompositionEnd}
+          onRestart={handleRestart}
+        />
+      )}
     </main>
   );
 };

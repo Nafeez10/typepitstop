@@ -10,7 +10,6 @@ import {
   Plus,
   Quote,
   Type,
-  Users,
   X,
 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
@@ -93,27 +92,27 @@ const RaceHubPage = () => {
   const descriptorParts = [
     `${wordCount} ${raceMode === 'words' ? 'words' : 'word quote'}`,
     punctuation || numbers ? 'english +' : 'standard english',
-    'up to 4 racers',
+    'max 4 racers',
   ];
 
   return (
-    <main className="mx-auto flex w-full max-w-[1160px] flex-1 flex-col justify-center gap-8 px-6 py-8 sm:px-12">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--tp-border)]/70 pb-5">
+    <main className="mx-auto flex w-full max-w-[1160px] flex-1 flex-col justify-center gap-10 px-6 py-8 sm:px-12">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--tp-border)] pb-5">
         <div>
           <h1 className="flex items-center gap-2.5 text-2xl font-bold tracking-tight text-[var(--tp-text)] sm:text-3xl">
-            <Flag className="h-6 w-6 text-[var(--tp-accent)]" aria-hidden="true" />
+            <Flag className="h-5 w-5 text-[var(--tp-accent)]" aria-hidden="true" />
             Pit Race Arena
           </h1>
-          <p className="mt-1 text-sm text-[var(--tp-subtext)]">
-            Real-time 4-player sprints with live progress markers and synchronized starts.
+          <p className="mt-1 text-xs text-[var(--tp-subtext)] sm:text-sm">
+            Real-time 4-player sprints with synchronized starts and live grid telemetry.
           </p>
         </div>
 
         {isAuthenticated ? (
-          <div className="inline-flex items-center gap-2 rounded-full border border-[var(--tp-border)] bg-[var(--tp-bg-subtle)] px-3.5 py-1.5 text-xs">
-            <span className="h-2 w-2 rounded-full bg-emerald-400" aria-hidden="true" />
-            <span className="text-[var(--tp-subtext)]">Racing as</span>
-            <strong className="font-mono-typing text-[var(--tp-text)]">{displayName}</strong>
+          <div className="inline-flex items-center gap-2 font-mono-typing text-xs">
+            <span className="h-1.5 w-1.5 bg-[var(--tp-accent)]" aria-hidden="true" />
+            <span className="text-[var(--tp-subtext)]">racer //</span>
+            <strong className="text-[var(--tp-text)]">{displayName}</strong>
           </div>
         ) : isEditingGuestName ? (
           <form
@@ -135,7 +134,9 @@ const RaceHubPage = () => {
                 spellCheck={false}
                 className="h-9 w-44 font-mono-typing text-xs"
                 aria-invalid={Boolean(guestForm.formState.errors.displayName)}
-                aria-describedby={guestForm.formState.errors.displayName ? guestNameErrorId : undefined}
+                aria-describedby={
+                  guestForm.formState.errors.displayName ? guestNameErrorId : undefined
+                }
                 {...guestForm.register('displayName')}
               />
             </InputContainer>
@@ -164,52 +165,45 @@ const RaceHubPage = () => {
             </div>
           </form>
         ) : (
-          <div className="inline-flex items-center gap-2.5 rounded-full border border-[var(--tp-border)] bg-[var(--tp-bg-subtle)] px-3.5 py-1.5 text-xs">
-            <span className="text-[var(--tp-subtext)]">Guest</span>
-            <strong className="font-mono-typing text-[var(--tp-text)]">{displayName}</strong>
+          <div className="inline-flex items-center gap-2.5 font-mono-typing text-xs">
+            <span className="text-[var(--tp-subtext)]">guest //</span>
+            <strong className="text-[var(--tp-text)]">{displayName}</strong>
             <button
               type="button"
               onClick={() => setIsEditingGuestName(true)}
               aria-label="Edit guest nickname"
-              className="inline-flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-[var(--tp-subtext)] transition-colors hover:text-[var(--tp-accent)]"
+              className="inline-flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-[var(--tp-subtext)] transition-colors hover:text-[var(--tp-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tp-accent)]"
             >
               <Pencil className="h-3 w-3" aria-hidden="true" />
-              Rename
+              rename
             </button>
           </div>
         )}
-      </div>
+      </header>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.3fr_0.7fr]">
-        {/* Host Room Panel */}
-        <section
-          aria-labelledby="host-race-heading"
-          className="flex flex-col justify-between gap-6 rounded-2xl border border-[var(--tp-border)]/80 bg-[var(--tp-bg-subtle)]/55 p-6 sm:p-7"
-        >
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1.35fr_0.65fr] lg:gap-10">
+        {/* Zone 01: Create Grid (Flat Monkeytype Bar) */}
+        <section aria-labelledby="host-race-heading" className="flex flex-col justify-between gap-7">
           <div className="space-y-5">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h2
-                  id="host-race-heading"
-                  className="flex items-center gap-2 text-lg font-bold text-[var(--tp-text)]"
-                >
-                  <Plus className="h-4 w-4 text-[var(--tp-accent)]" aria-hidden="true" />
-                  Host a Pit Room
-                </h2>
-                <p className="mt-0.5 text-xs text-[var(--tp-subtext)]">
-                  Configure the passage and share the room code or link with opponents.
-                </p>
-              </div>
+            <div className="space-y-1">
+              <p
+                id="host-race-heading"
+                className="font-mono-typing text-[11px] uppercase tracking-[0.16em] text-[var(--tp-subtext)]"
+              >
+                01 // CREATE GRID
+              </p>
+              <p className="text-sm text-[var(--tp-text)]">
+                Configure passage parameters and open a 4-seat starting grid.
+              </p>
             </div>
 
-            {/* Monkeytype-style segmented configuration pills */}
-            <div className="flex flex-wrap items-center gap-2.5 text-xs font-medium">
-              <div className="flex items-center gap-1 rounded-lg bg-[var(--tp-bg)] px-2.5 py-1.5">
+            <div className="inline-flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-[var(--tp-bg-subtle)] px-4 py-2.5 text-xs font-medium">
+              <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => setRaceMode('words')}
                   aria-pressed={raceMode === 'words'}
-                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded px-2 py-0.5 transition-colors ${
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded px-2 py-0.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tp-accent)] ${
                     raceMode === 'words'
                       ? 'font-semibold text-[var(--tp-accent)]'
                       : 'text-[var(--tp-subtext)] hover:text-[var(--tp-text)]'
@@ -222,7 +216,7 @@ const RaceHubPage = () => {
                   type="button"
                   onClick={() => setRaceMode('quote')}
                   aria-pressed={raceMode === 'quote'}
-                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded px-2 py-0.5 transition-colors ${
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded px-2 py-0.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tp-accent)] ${
                     raceMode === 'quote'
                       ? 'font-semibold text-[var(--tp-accent)]'
                       : 'text-[var(--tp-subtext)] hover:text-[var(--tp-text)]'
@@ -233,14 +227,16 @@ const RaceHubPage = () => {
                 </button>
               </div>
 
-              <div className="flex items-center gap-1 rounded-lg bg-[var(--tp-bg)] px-2.5 py-1.5 font-mono-typing">
+              <span className="hidden h-4 w-px bg-[var(--tp-border)] sm:block" aria-hidden="true" />
+
+              <div className="flex items-center gap-1 font-mono-typing">
                 {[15, 25, 50, 100].map((count) => (
                   <button
                     key={count}
                     type="button"
                     onClick={() => setWordCount(count)}
                     aria-pressed={wordCount === count}
-                    className={`cursor-pointer rounded px-2 py-0.5 transition-colors ${
+                    className={`cursor-pointer rounded px-2 py-0.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tp-accent)] ${
                       wordCount === count
                         ? 'font-bold text-[var(--tp-accent)]'
                         : 'text-[var(--tp-subtext)] hover:text-[var(--tp-text)]'
@@ -251,12 +247,14 @@ const RaceHubPage = () => {
                 ))}
               </div>
 
-              <div className="flex items-center gap-1 rounded-lg bg-[var(--tp-bg)] px-2.5 py-1.5">
+              <span className="hidden h-4 w-px bg-[var(--tp-border)] sm:block" aria-hidden="true" />
+
+              <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => setPunctuation((previous) => !previous)}
                   aria-pressed={punctuation}
-                  className={`inline-flex cursor-pointer items-center gap-1 rounded px-2 py-0.5 transition-colors ${
+                  className={`inline-flex cursor-pointer items-center gap-1 rounded px-2 py-0.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tp-accent)] ${
                     punctuation
                       ? 'font-semibold text-[var(--tp-accent)]'
                       : 'text-[var(--tp-subtext)] hover:text-[var(--tp-text)]'
@@ -269,7 +267,7 @@ const RaceHubPage = () => {
                   type="button"
                   onClick={() => setNumbers((previous) => !previous)}
                   aria-pressed={numbers}
-                  className={`inline-flex cursor-pointer items-center gap-1 rounded px-2 py-0.5 transition-colors ${
+                  className={`inline-flex cursor-pointer items-center gap-1 rounded px-2 py-0.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tp-accent)] ${
                     numbers
                       ? 'font-semibold text-[var(--tp-accent)]'
                       : 'text-[var(--tp-subtext)] hover:text-[var(--tp-text)]'
@@ -286,27 +284,28 @@ const RaceHubPage = () => {
             </p>
           </div>
 
-          <Button onClick={handleCreateRoom} disabled={isCreating} className="w-full sm:w-auto" size="lg">
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            {isCreating ? 'Creating Pit Room...' : 'Create Room'}
-          </Button>
+          <div>
+            <Button onClick={handleCreateRoom} disabled={isCreating} size="lg">
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              {isCreating ? 'Creating Pit Room...' : 'Create Pit Room'}
+            </Button>
+          </div>
         </section>
 
-        {/* Join Room Panel */}
+        {/* Zone 02: Enter Pit Code */}
         <section
           aria-labelledby="join-race-heading"
-          className="flex flex-col justify-between gap-6 rounded-2xl border border-[var(--tp-border)]/80 bg-[var(--tp-bg-subtle)]/55 p-6 sm:p-7"
+          className="flex flex-col justify-between gap-6 border-t border-[var(--tp-border)] pt-7 lg:border-t-0 lg:border-l lg:pl-10 lg:pt-0"
         >
-          <div>
-            <h2
+          <div className="space-y-1">
+            <p
               id="join-race-heading"
-              className="flex items-center gap-2 text-lg font-bold text-[var(--tp-text)]"
+              className="font-mono-typing text-[11px] uppercase tracking-[0.16em] text-[var(--tp-subtext)]"
             >
-              <Users className="h-4 w-4 text-[var(--tp-accent)]" aria-hidden="true" />
-              Join via Room Code
-            </h2>
-            <p className="mt-0.5 text-xs text-[var(--tp-subtext)]">
-              Enter a 6-character code or open a shared invite link directly.
+              02 // JOIN BY CODE
+            </p>
+            <p className="text-sm text-[var(--tp-text)]">
+              Enter a 6-character code from a host to enter the grid.
             </p>
           </div>
 
@@ -329,7 +328,7 @@ const RaceHubPage = () => {
                 autoCorrect="off"
                 spellCheck={false}
                 placeholder="PIT7X9"
-                className="h-12 bg-[var(--tp-bg)] text-center font-mono-typing text-lg uppercase tracking-[0.3em]"
+                className="h-12 !rounded-t-md !rounded-b-none !border-0 !border-b-2 !border-[var(--tp-border)] bg-[var(--tp-bg-subtle)]/50 text-center font-mono-typing text-xl font-bold uppercase tracking-[0.35em] focus-visible:!border-[var(--tp-accent)] aria-[invalid=true]:!border-[var(--tp-error)]"
                 aria-invalid={Boolean(joinForm.formState.errors.roomCode)}
                 aria-describedby={joinForm.formState.errors.roomCode ? roomCodeErrorId : undefined}
                 {...joinForm.register('roomCode')}
@@ -343,7 +342,7 @@ const RaceHubPage = () => {
               className="w-full"
               size="lg"
             >
-              {joinForm.formState.isSubmitting ? 'Joining...' : 'Join Pit Room'}
+              {joinForm.formState.isSubmitting ? 'Joining...' : 'Join Grid'}
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Button>
           </form>

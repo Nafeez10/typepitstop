@@ -6,4 +6,5 @@ export enum StorageKeys {
   CARET_STYLE = 'typepitstop_caret_style',
   SETTINGS = 'typepitstop_settings',
   CUSTOM_THEMES = 'typepitstop_custom_themes',
+  RACE_INTRO_SHOWN = 'typepitstop_race_intro_shown',
 }

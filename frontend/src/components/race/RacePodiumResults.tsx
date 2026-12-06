@@ -1,8 +1,7 @@
-import { RotateCcw, Trophy } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { getRacerColor } from '@/constants/race';
 import type { RankedRacePlayer } from '@/types';
-import { getInitials } from '@/utils/user';
 
 interface Props {
   rankings: RankedRacePlayer[];
@@ -24,24 +23,19 @@ const RacePodiumResults = ({
 
   return (
     <div className="w-full space-y-6">
-      <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--tp-border)]/80 bg-[var(--tp-bg-subtle)]/60 p-6">
-        <div className="flex items-center gap-4">
-          <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--tp-accent)] text-[var(--tp-accent-text)]">
-            <Trophy className="h-6 w-6" aria-hidden="true" />
-          </span>
-          <div>
-            <p className="font-mono-typing text-xs uppercase tracking-wider text-[var(--tp-subtext)]">
-              Checkered Flag · Highest Net WPM Wins
-            </p>
-            <h2 className="text-2xl font-bold text-[var(--tp-text)]">
-              {winner
-                ? `${winner.displayName} takes P1 at ${Math.round(winner.wpm)} WPM`
-                : 'Race Finished'}
-            </h2>
-          </div>
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--tp-border)] pb-5">
+        <div className="space-y-1">
+          <p className="font-mono-typing text-[11px] uppercase tracking-[0.16em] text-[var(--tp-subtext)]">
+            CHECKERED FLAG · FINAL CLASSIFICATION
+          </p>
+          <h2 className="text-2xl font-bold tracking-tight text-[var(--tp-text)] sm:text-3xl">
+            {winner
+              ? `${winner.displayName} — P1 · ${Math.round(winner.wpm)} WPM`
+              : 'Race Finished'}
+          </h2>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <Button variant="secondary" onClick={onExitToHub}>
             Back to Pit Race
           </Button>
@@ -52,9 +46,12 @@ const RacePodiumResults = ({
             </Button>
           )}
         </div>
-      </section>
+      </header>
 
-      <div className="space-y-3">
+      <section
+        aria-label="Final race standings"
+        className="border-b border-[var(--tp-border)] divide-y divide-[var(--tp-border)]"
+      >
         {rankings.map((player) => {
           const color = getRacerColor(player.seatIndex);
           const isSelf = player.playerKey === selfPlayerKey;
@@ -63,68 +60,71 @@ const RacePodiumResults = ({
           return (
             <div
               key={player.playerKey}
-              className={`rounded-xl border px-5 py-4 ${
-                player.rank === 1
-                  ? 'border-[var(--tp-accent)]/70 bg-[var(--tp-bg-subtle)]/75'
-                  : 'border-[var(--tp-border)]/80 bg-[var(--tp-bg-subtle)]/45'
+              className={`space-y-3 px-2 py-4 sm:px-3 ${
+                isSelf ? 'bg-[var(--tp-bg-subtle)]/75' : ''
               }`}
             >
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <div className="flex items-center gap-3.5">
-                  <span className="w-7 font-mono-typing text-xl font-bold text-[var(--tp-accent)]">
-                    #{player.rank}
-                  </span>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex min-w-0 items-center gap-3">
                   <span
-                    style={{ backgroundColor: color.hex, color: '#111114' }}
-                    className="flex h-9 w-9 items-center justify-center rounded-full font-mono-typing text-xs font-bold"
+                    style={{ backgroundColor: color.hex }}
+                    className="h-7 w-[3px] shrink-0 rounded-[1px]"
+                    aria-hidden="true"
+                  />
+                  <span
+                    className={`w-7 shrink-0 font-mono-typing text-lg font-bold tabular-nums ${
+                      player.rank === 1 ? 'text-[var(--tp-accent)]' : 'text-[var(--tp-subtext)]'
+                    }`}
                   >
-                    {getInitials(player.displayName)}
+                    P{player.rank}
                   </span>
-                  <div>
-                    <p className="font-semibold text-[var(--tp-text)]">
-                      {player.displayName}
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="truncate text-sm font-semibold text-[var(--tp-text)] sm:text-[15px]">
+                        {player.displayName}
+                      </span>
                       {isSelf && (
-                        <span className="ml-2 rounded bg-[var(--tp-bg)] px-1.5 py-0.5 font-mono-typing text-[10px] text-[var(--tp-accent)]">
-                          You
+                        <span className="shrink-0 font-mono-typing text-[11px] font-semibold text-[var(--tp-text)]">
+                          [you]
                         </span>
                       )}
-                    </p>
-                    <p className="text-xs text-[var(--tp-subtext)]">
+                    </div>
+                    <p className="font-mono-typing text-xs text-[var(--tp-subtext)]">
                       {player.finished
                         ? `Finished in ${((player.elapsedMs ?? 0) / 1000).toFixed(2)}s`
-                        : `${player.progressPct.toFixed(0)}% completed (DNF)`}
+                        : `${player.progressPct.toFixed(0)}% · DNF`}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-7 font-mono-typing text-sm">
-                  <div className="text-right">
+                <div className="grid grid-cols-3 gap-5 pl-10 font-mono-typing text-sm tabular-nums sm:gap-7 sm:pl-0">
+                  <div className="text-left sm:text-right">
                     <p className="text-[11px] uppercase text-[var(--tp-subtext)]">wpm</p>
                     <p className="text-xl font-bold text-[var(--tp-accent)]">
                       {Math.round(player.wpm)}
                     </p>
                   </div>
-                  <div className="text-right">
+                  <div className="text-left sm:text-right">
                     <p className="text-[11px] uppercase text-[var(--tp-subtext)]">raw</p>
                     <p className="text-[var(--tp-text)]">{Math.round(player.rawWpm)}</p>
                   </div>
-                  <div className="text-right">
+                  <div className="text-left sm:text-right">
                     <p className="text-[11px] uppercase text-[var(--tp-subtext)]">acc</p>
                     <p className="text-[var(--tp-text)]">{player.accuracy.toFixed(1)}%</p>
                   </div>
                 </div>
               </div>
 
-              <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[var(--tp-bg)]">
+              <div className="h-[3px] w-full overflow-hidden rounded-[1px] bg-[var(--tp-bg-subtle)]">
                 <div
                   style={{ width: `${barWidthPct}%`, backgroundColor: color.hex }}
-                  className="h-full rounded-full transition-all duration-300"
+                  className="h-full rounded-[1px] transition-all duration-300"
                 />
               </div>
             </div>
           );
         })}
-      </div>
+      </section>
     </div>
   );
 };

@@ -281,17 +281,11 @@ const RaceRoomPage = () => {
 
   if (room.status === 'WAITING') {
     return (
-      <main className="mx-auto flex w-full max-w-[1160px] flex-1 flex-col gap-6 px-6 py-8 sm:px-12">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <span className="text-xs uppercase tracking-wider text-[var(--tp-subtext)]">
-            Live Progress Indicator
-          </span>
-          <RaceIndicatorToggle />
-        </div>
-
+      <main className="mx-auto flex w-full max-w-[1160px] flex-1 flex-col justify-center px-6 py-8 sm:px-12">
         <RaceLobby
           room={room}
           selfPlayerKey={selfPlayerKey}
+          indicatorControl={<RaceIndicatorToggle />}
           onToggleReady={(nextReady) =>
             sendCommand({ type: 'PLAYER_READY', roomCode: room.roomCode, isReady: nextReady })
           }

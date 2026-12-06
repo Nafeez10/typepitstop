@@ -18,7 +18,7 @@ export interface UserTypingPreferences {
 export const DEFAULT_USER_PREFERENCES: UserTypingPreferences = {
   showLiveWpm: false,
   showLiveAccuracy: false,
-  smoothCaret: 'medium',
+  smoothCaret: 'slow',
   caretStyle: 'line',
   focusDimming: true,
   raceTrackPosition: 'top',

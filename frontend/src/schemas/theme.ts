@@ -63,7 +63,7 @@ export const storedCustomThemeSchema = z
 export const storedSettingsSchema = z.object({
   showLiveWpm: z.boolean().default(false),
   showLiveAccuracy: z.boolean().default(false),
-  smoothCaret: z.enum(['off', 'slow', 'medium', 'fast']).default('medium'),
+  smoothCaret: z.enum(['off', 'slow', 'medium', 'fast']).default('slow'),
   caretStyle: z.enum(['line', 'block', 'underline']).default('line'),
   focusDimming: z.boolean().default(true),
   raceTrackPosition: z.enum(['top', 'bottom']).default('top'),

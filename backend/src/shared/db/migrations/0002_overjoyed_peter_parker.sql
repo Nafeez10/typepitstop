@@ -1,0 +1,1 @@
+ALTER TABLE "users" ALTER COLUMN "preferences" SET DEFAULT '{"showLiveWpm":false,"showLiveAccuracy":false,"smoothCaret":"slow","caretStyle":"line","focusDimming":true,"raceTrackPosition":"top"}'::jsonb;

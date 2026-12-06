@@ -2,7 +2,10 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import CustomThemeBuilder from '@/components/settings/CustomThemeBuilder';
+import RaceIntroModal from '@/components/race/RaceIntroModal';
+import RaceLobby from '@/components/race/RaceLobby';
 import WpmTimelineChart from '@/components/stats/WpmTimelineChart';
+import TypingArena from '@/components/typing/TypingArena';
 import TypingLiveHud from '@/components/typing/TypingLiveHud';
 import { TYPING_THEMES } from '@/constants/themes';
 import { AuthContext, type AuthContextValue } from '@/context/AuthContext/AuthContext';
@@ -10,6 +13,7 @@ import { usePreferences } from '@/context/PreferencesContext';
 import { PreferencesContext, type PreferencesContextValue } from '@/context/PreferencesContext/PreferencesContext';
 import { PreferencesProvider } from '@/context/PreferencesContext/PreferencesProvider';
 import { SocketContext, type SocketContextValue, type WsEventListener } from '@/context/SocketContext/SocketContext';
+import { StorageKeys } from '@/enum/StorageKeys';
 import RaceHubPage from '@/features/race/RaceHubPage';
 import RaceRoomPage from '@/features/race/RaceRoomPage';
 import { publishTypingClockSnapshot } from '@/hooks/useTypingClockStore';
@@ -19,7 +23,7 @@ import {
   customThemeImportSchema,
   safeJsonParse,
 } from '@/schemas/theme';
-import type { UserTypingPreferences } from '@/types';
+import { DEFAULT_USER_PREFERENCES, type UserTypingPreferences } from '@/types';
 
 const createPreferencesContextMock = (
   preferenceOverrides: Partial<UserTypingPreferences> = {},
@@ -36,7 +40,7 @@ const createPreferencesContextMock = (
     preferences: {
       showLiveWpm: false,
       showLiveAccuracy: false,
-      smoothCaret: 'medium',
+      smoothCaret: 'slow',
       caretStyle: 'line',
       focusDimming: true,
       raceTrackPosition: 'top',
@@ -409,5 +413,176 @@ describe('Live typing HUD, theme security validation & custom theme builder', ()
       expect(ensureConnectedMock).toHaveBeenCalledTimes(1);
       expect(sendCommandMock).toHaveBeenCalledWith({ type: 'ROOM_JOIN', roomCode: 'DIRECT' });
     });
+  });
+
+  it('renders RaceLobby P1-P4 starting grid timing tower without curved border-l-4', () => {
+    const sampleRoom = {
+      id: 'room-1',
+      roomCode: 'GRID42',
+      mode: 'words' as const,
+      modeValue: 25,
+      punctuation: false,
+      numbers: false,
+      status: 'WAITING' as const,
+      hostPlayerKey: 'guest:host',
+      words: [],
+      expectedChars: 0,
+      countdownStartedAtMs: null,
+      startedAtMs: null,
+      graceDeadlineMs: null,
+      endedAtMs: null,
+      version: 1,
+      players: [
+        {
+          playerKey: 'guest:host',
+          userId: null,
+          guestSessionId: 'host',
+          displayName: 'Guest-1111',
+          seatIndex: 0,
+          isReady: true,
+          isHost: true,
+          isConnected: true,
+          wordIndex: 0,
+          charIndex: 0,
+          correctChars: 0,
+          incorrectChars: 0,
+          extraChars: 0,
+          missedChars: 0,
+          progressPct: 0,
+          wpm: 0,
+          rawWpm: 0,
+          accuracy: 100,
+          finished: false,
+          finishedAtMs: null,
+          elapsedMs: null,
+        },
+        {
+          playerKey: 'user:racer2',
+          userId: 'racer2',
+          guestSessionId: null,
+          displayName: 'ApexTypist',
+          seatIndex: 1,
+          isReady: false,
+          isHost: false,
+          isConnected: true,
+          wordIndex: 0,
+          charIndex: 0,
+          correctChars: 0,
+          incorrectChars: 0,
+          extraChars: 0,
+          missedChars: 0,
+          progressPct: 0,
+          wpm: 0,
+          rawWpm: 0,
+          accuracy: 100,
+          finished: false,
+          finishedAtMs: null,
+          elapsedMs: null,
+        },
+      ],
+    };
+
+    const { container } = render(
+      <RaceLobby
+        room={sampleRoom}
+        selfPlayerKey="guest:host"
+        onToggleReady={vi.fn()}
+        onStartRace={vi.fn()}
+        onLeaveRoom={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText('P1')).toBeInTheDocument();
+    expect(screen.getByText('P2')).toBeInTheDocument();
+    expect(screen.getByText('P3')).toBeInTheDocument();
+    expect(screen.getByText('P4')).toBeInTheDocument();
+    expect(screen.getByText('GRID HOST')).toBeInTheDocument();
+    expect(screen.getByText('NOT READY')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Copy Code' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Copy Invite Link' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Copy invite link for grid slot P3' }),
+    ).toBeInTheDocument();
+    expect(container.querySelector('.border-l-4')).toBeNull();
+    expect(container.querySelector('.border-dashed')).toBeNull();
+  });
+
+  it('defaults smoothCaret to slow, hides Solo english globe label, and shows RaceIntroModal once per session', () => {
+    expect(DEFAULT_USER_PREFERENCES.smoothCaret).toBe('slow');
+
+    if (typeof globalThis.ResizeObserver === 'undefined') {
+      globalThis.ResizeObserver = class {
+        public observe(): void {}
+        public unobserve(): void {}
+        public disconnect(): void {}
+      };
+    }
+
+    window.sessionStorage.removeItem(StorageKeys.RACE_INTRO_SHOWN);
+    const handleDismiss = vi.fn();
+
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <PreferencesContext.Provider value={createPreferencesContextMock()}>
+          <Routes>
+            <Route
+              path="/"
+              element={
+                <>
+                  <RaceIntroModal onDismiss={handleDismiss} />
+                  <TypingArena
+                    words={['fast', 'type']}
+                    currentWordIndex={0}
+                    currentInput=""
+                    typedWords={[]}
+                    status="idle"
+                    onInputChange={vi.fn()}
+                    onKeyDown={vi.fn()}
+                    onCompositionStart={vi.fn()}
+                    onCompositionEnd={vi.fn()}
+                  />
+                </>
+              }
+            />
+            <Route path="/race" element={<div>Race Hub Target</div>} />
+          </Routes>
+        </PreferencesContext.Provider>
+      </MemoryRouter>,
+    );
+
+    expect(screen.queryByText('english')).not.toBeInTheDocument();
+    expect(screen.getByText('Race your friends live.')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'in-words' }));
+    expect(screen.getByText('pitstop')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Stay in Solo' }));
+    expect(window.sessionStorage.getItem(StorageKeys.RACE_INTRO_SHOWN)).toBe('true');
+    expect(handleDismiss).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Race your friends live.')).not.toBeInTheDocument();
+
+    // Mounting again in the same session does not reopen modal
+    const { unmount } = render(
+      <MemoryRouter initialEntries={['/']}>
+        <RaceIntroModal />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByText('Race your friends live.')).not.toBeInTheDocument();
+    unmount();
+
+    // Clearing session key allows CTA navigation to /race
+    window.sessionStorage.removeItem(StorageKeys.RACE_INTRO_SHOWN);
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <Routes>
+          <Route path="/" element={<RaceIntroModal />} />
+          <Route path="/race" element={<div>Race Hub Target</div>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Try Pit Race/i }));
+    expect(screen.getByText('Race Hub Target')).toBeInTheDocument();
+    expect(window.sessionStorage.getItem(StorageKeys.RACE_INTRO_SHOWN)).toBe('true');
   });
 });

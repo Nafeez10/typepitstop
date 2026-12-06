@@ -1,101 +1,158 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Check, Copy, Crown, Link2, LogOut, Play } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import ConfirmDialog from '@/components/ui/confirm-dialog';
 import { getRacerColor } from '@/constants/race';
 import type { RaceRoomState } from '@/types';
-import { getInitials } from '@/utils/user';
 
 interface Props {
   room: RaceRoomState;
   selfPlayerKey: string | null;
+  indicatorControl?: ReactNode;
   onToggleReady: (nextReady: boolean) => void;
   onStartRace: () => void;
   onLeaveRoom: () => void;
 }
 
+const GRID_POSITIONS = [0, 1, 2, 3] as const;
+
 const RaceLobby = ({
   room,
   selfPlayerKey,
+  indicatorControl,
   onToggleReady,
   onStartRace,
   onLeaveRoom,
 }: Props) => {
   const [confirmLeaveOpen, setConfirmLeaveOpen] = useState(false);
   const [copiedMode, setCopiedMode] = useState<'code' | 'link' | null>(null);
+  const [copiedSlotIndex, setCopiedSlotIndex] = useState<number | null>(null);
 
   const selfPlayer = room.players.find((player) => player.playerKey === selfPlayerKey) ?? null;
   const isHost = Boolean(selfPlayer?.isHost);
-  const allReady =
-    room.players.length >= 2 &&
-    room.players.every((player) => player.isHost || player.isReady);
+  const readyCount = room.players.filter((player) => player.isHost || player.isReady).length;
+  const allReady = room.players.length >= 2 && readyCount === room.players.length;
 
-  const handleCopy = async (kind: 'code' | 'link') => {
+  const handleCopy = async (kind: 'code' | 'link', slotIndex?: number) => {
     const clipboardValue =
       kind === 'code'
         ? room.roomCode
         : `${window.location.origin}/room/${room.roomCode}`;
     await navigator.clipboard.writeText(clipboardValue);
-    setCopiedMode(kind);
+
+    if (slotIndex !== undefined) {
+      setCopiedSlotIndex(slotIndex);
+      window.setTimeout(() => setCopiedSlotIndex(null), 1800);
+    } else {
+      setCopiedMode(kind);
+      window.setTimeout(() => setCopiedMode(null), 1800);
+    }
+
     toast.success(
       kind === 'code'
         ? `Room code ${room.roomCode} copied`
         : `Invite URL copied (${room.roomCode})`,
     );
-    window.setTimeout(() => setCopiedMode(null), 2000);
   };
+
+  const launchStatusText =
+    room.players.length < 2
+      ? 'Waiting for at least 1 more racer to unlock launch'
+      : allReady
+        ? 'Grid locked — ready for launch'
+        : `${readyCount} / ${room.players.length} racers ready`;
 
   return (
     <div className="w-full space-y-6">
-      <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--tp-border)]/80 bg-[var(--tp-bg-subtle)]/60 p-6">
-        <div className="space-y-1.5">
-          <p className="font-mono-typing text-xs uppercase tracking-wider text-[var(--tp-subtext)]">
-            Starting Grid · {room.mode} ({room.modeValue} words) · {room.players.length}/4 racers
+      <header className="space-y-4 border-b border-[var(--tp-border)] pb-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="font-mono-typing text-[11px] uppercase tracking-[0.14em] text-[var(--tp-subtext)]">
+            PIT ROOM · {room.mode.toUpperCase()} {room.modeValue} · {room.players.length}/4 GRID
           </p>
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="font-mono-typing text-3xl font-bold tracking-[0.22em] text-[var(--tp-accent)] sm:text-4xl">
-              {room.roomCode}
-            </h1>
-            <div className="flex items-center gap-2">
-              <Button variant="secondary" size="sm" onClick={() => void handleCopy('code')}>
-                {copiedMode === 'code' ? (
-                  <Check className="h-3.5 w-3.5 text-[var(--tp-accent)]" />
-                ) : (
-                  <Copy className="h-3.5 w-3.5" />
-                )}
-                {copiedMode === 'code' ? 'Code Copied' : 'Copy Code'}
-              </Button>
-              <Button variant="secondary" size="sm" onClick={() => void handleCopy('link')}>
-                {copiedMode === 'link' ? (
-                  <Check className="h-3.5 w-3.5 text-[var(--tp-accent)]" />
-                ) : (
-                  <Link2 className="h-3.5 w-3.5" />
-                )}
-                {copiedMode === 'link' ? 'Link Copied' : 'Copy Invite Link'}
-              </Button>
-            </div>
-          </div>
+
+          <button
+            type="button"
+            onClick={() => setConfirmLeaveOpen(true)}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded px-1.5 py-1 font-mono-typing text-xs text-[var(--tp-subtext)] transition-colors hover:text-[var(--tp-error)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tp-accent)]"
+          >
+            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+            Leave Room
+          </button>
         </div>
 
-        <Button variant="ghost" size="sm" onClick={() => setConfirmLeaveOpen(true)}>
-          <LogOut className="h-4 w-4" aria-hidden="true" />
-          Leave Room
-        </Button>
-      </section>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-4">
+            <h1 className="font-mono-typing text-3xl font-bold tracking-[0.24em] text-[var(--tp-text)] sm:text-4xl">
+              {room.roomCode}
+            </h1>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void handleCopy('code')}
+                className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-[var(--tp-border)] bg-transparent px-2.5 font-mono-typing text-xs text-[var(--tp-text)] transition-colors hover:border-[var(--tp-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tp-accent)]"
+              >
+                {copiedMode === 'code' ? (
+                  <Check className="h-3.5 w-3.5 text-[var(--tp-accent)]" aria-hidden="true" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5 text-[var(--tp-subtext)]" aria-hidden="true" />
+                )}
+                {copiedMode === 'code' ? 'Code Copied' : 'Copy Code'}
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleCopy('link')}
+                className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-[var(--tp-border)] bg-transparent px-2.5 font-mono-typing text-xs text-[var(--tp-text)] transition-colors hover:border-[var(--tp-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tp-accent)]"
+              >
+                {copiedMode === 'link' ? (
+                  <Check className="h-3.5 w-3.5 text-[var(--tp-accent)]" aria-hidden="true" />
+                ) : (
+                  <Link2 className="h-3.5 w-3.5 text-[var(--tp-subtext)]" aria-hidden="true" />
+                )}
+                {copiedMode === 'link' ? 'Link Copied' : 'Copy Invite Link'}
+              </button>
+            </div>
+          </div>
 
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-        {[0, 1, 2, 3].map((seatIndex) => {
+          {indicatorControl}
+        </div>
+      </header>
+
+      <section aria-label="Starting grid slots" className="border-y border-[var(--tp-border)] divide-y divide-[var(--tp-border)]">
+        {GRID_POSITIONS.map((seatIndex) => {
           const player = room.players.find((candidate) => candidate.seatIndex === seatIndex);
           const color = getRacerColor(seatIndex);
+          const isSelf = player?.playerKey === selfPlayerKey;
+          const slotLabel = `P${seatIndex + 1}`;
 
           if (!player) {
             return (
               <div
                 key={seatIndex}
-                className="flex items-center justify-between rounded-xl border border-dashed border-[var(--tp-border)]/70 px-4 py-4 font-mono-typing text-xs text-[var(--tp-subtext)]"
+                className="grid min-h-[56px] grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-3 px-2 py-3 sm:px-3"
               >
-                <span>Seat {seatIndex + 1} · Waiting for racer...</span>
+                <div className="flex items-center gap-2.5">
+                  <span
+                    className="h-5 w-[3px] rounded-[1px] bg-[var(--tp-border)]"
+                    aria-hidden="true"
+                  />
+                  <span className="font-mono-typing text-xs font-bold tabular-nums text-[var(--tp-subtext)]/70">
+                    {slotLabel}
+                  </span>
+                </div>
+
+                <span className="min-w-0 truncate font-mono-typing text-xs text-[var(--tp-subtext)]/70">
+                  open grid slot
+                </span>
+
+                <button
+                  type="button"
+                  onClick={() => void handleCopy('link', seatIndex)}
+                  aria-label={`Copy invite link for grid slot ${slotLabel}`}
+                  className="cursor-pointer rounded px-2 py-1 font-mono-typing text-[11px] uppercase tracking-[0.14em] text-[var(--tp-subtext)] transition-colors hover:text-[var(--tp-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tp-accent)]"
+                >
+                  {copiedSlotIndex === seatIndex ? 'link copied' : '+ invite'}
+                </button>
               </div>
             );
           }
@@ -103,61 +160,68 @@ const RaceLobby = ({
           return (
             <div
               key={player.playerKey}
-              style={{ borderLeftColor: color.hex }}
-              className="flex items-center justify-between rounded-xl border border-[var(--tp-border)]/80 border-l-4 bg-[var(--tp-bg-subtle)]/55 px-4 py-3.5"
+              className={`grid min-h-[56px] grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-3 px-2 py-3 sm:px-3 ${
+                isSelf ? 'bg-[var(--tp-bg-subtle)]/75' : ''
+              }`}
             >
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2.5">
                 <span
-                  style={{ backgroundColor: color.hex, color: '#111114' }}
-                  className="flex h-9 w-9 items-center justify-center rounded-full font-mono-typing text-xs font-bold"
-                >
-                  {getInitials(player.displayName)}
-                </span>
-                <div>
-                  <div className="flex items-center gap-1.5 text-sm font-semibold text-[var(--tp-text)]">
-                    <span>{player.displayName}</span>
-                    {player.playerKey === selfPlayerKey && (
-                      <span className="rounded bg-[var(--tp-bg)] px-1.5 py-0.5 font-mono-typing text-[10px] text-[var(--tp-accent)]">
-                        You
-                      </span>
-                    )}
-                    {player.isHost && (
-                      <Crown className="h-3.5 w-3.5 text-[var(--tp-accent)]" aria-label="Host" />
-                    )}
-                  </div>
-                  <p className="text-xs text-[var(--tp-subtext)]">
-                    {player.userId ? 'Registered racer' : 'Guest racer'}
-                  </p>
-                </div>
-              </div>
-
-              <span
-                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${
-                  player.isReady || player.isHost
-                    ? 'bg-emerald-500/15 text-emerald-400'
-                    : 'bg-[var(--tp-bg)] text-[var(--tp-subtext)]'
-                }`}
-              >
-                <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    player.isReady || player.isHost ? 'bg-emerald-400' : 'bg-[var(--tp-subtext)]'
-                  }`}
+                  style={{ backgroundColor: color.hex }}
+                  className="h-5 w-[3px] rounded-[1px]"
                   aria-hidden="true"
                 />
-                {player.isHost ? 'Host' : player.isReady ? 'Ready' : 'Waiting'}
-              </span>
+                <span className="font-mono-typing text-xs font-bold tabular-nums text-[var(--tp-text)]">
+                  {slotLabel}
+                </span>
+              </div>
+
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="truncate text-sm font-semibold text-[var(--tp-text)] sm:text-[15px]">
+                  {player.displayName}
+                </span>
+                {player.isHost && (
+                  <Crown
+                    className="h-3.5 w-3.5 shrink-0 text-[var(--tp-accent)]"
+                    aria-label="Host"
+                  />
+                )}
+                {isSelf && (
+                  <span className="shrink-0 font-mono-typing text-[11px] font-semibold text-[var(--tp-text)]">
+                    [you]
+                  </span>
+                )}
+                <span className="hidden shrink-0 font-mono-typing text-[11px] text-[var(--tp-subtext)] sm:inline">
+                  · {player.userId ? 'registered' : 'guest'}
+                </span>
+              </div>
+
+              {player.isHost ? (
+                <span className="inline-flex items-center gap-2 font-mono-typing text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--tp-text)]">
+                  <span className="h-1.5 w-1.5 bg-[var(--tp-accent)]" aria-hidden="true" />
+                  GRID HOST
+                </span>
+              ) : player.isReady ? (
+                <span className="inline-flex items-center gap-2 font-mono-typing text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--tp-text)]">
+                  <span className="h-1.5 w-1.5 bg-[var(--tp-accent)]" aria-hidden="true" />
+                  READY
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-2 font-mono-typing text-[11px] uppercase tracking-[0.14em] text-[var(--tp-subtext)]">
+                  <span
+                    className="h-1.5 w-1.5 border border-[var(--tp-subtext)]"
+                    aria-hidden="true"
+                  />
+                  NOT READY
+                </span>
+              )}
             </div>
           );
         })}
-      </div>
+      </section>
 
-      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--tp-border)]/70 pt-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
         <p className="font-mono-typing text-xs text-[var(--tp-subtext)]">
-          {room.players.length < 2
-            ? 'Share the room code or invite link with at least 1 other racer (max 4).'
-            : allReady
-              ? 'All racers ready. Host can launch the countdown.'
-              : 'Waiting for all racers to mark Ready.'}
+          {launchStatusText}
         </p>
 
         <div className="flex items-center gap-3">
@@ -167,7 +231,7 @@ const RaceLobby = ({
               size="lg"
               onClick={() => onToggleReady(!selfPlayer.isReady)}
             >
-              {selfPlayer.isReady ? 'Cancel Ready' : 'Ready Up'}
+              {selfPlayer.isReady ? 'Stand Down' : 'Ready Up'}
             </Button>
           )}
 

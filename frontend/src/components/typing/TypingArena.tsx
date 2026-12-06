@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Globe, RotateCcw } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import { usePreferences } from '@/context/PreferencesContext';
 import SmoothCaret from './SmoothCaret';
 import TypingLiveHud from './TypingLiveHud';
@@ -14,6 +14,7 @@ interface Props {
   disabled?: boolean;
   showInlineOpponents?: boolean;
   subtitleLabel?: string;
+  focusSignal?: number;
   onInputChange: (value: string) => void;
   onKeyDown: (key: string) => void;
   onCompositionStart: () => void;
@@ -31,7 +32,8 @@ const TypingArena = ({
   status,
   disabled = false,
   showInlineOpponents = false,
-  subtitleLabel = 'english',
+  subtitleLabel,
+  focusSignal = 0,
   onInputChange,
   onKeyDown,
   onCompositionStart,
@@ -46,7 +48,7 @@ const TypingArena = ({
   const tabPressedRecentlyRef = useRef(false);
 
   const focusInput = useCallback(() => {
-    if (!disabled && status !== 'finished') {
+    if (!disabled && status !== 'finished' && !document.querySelector('dialog[open]')) {
       inputRef.current?.focus({ preventScroll: true });
     }
   }, [disabled, status]);
@@ -60,7 +62,7 @@ const TypingArena = ({
 
   useEffect(() => {
     focusInput();
-  }, [words, disabled, focusInput]);
+  }, [words, disabled, focusInput, focusSignal]);
 
   useEffect(() => {
     if (disabled || status === 'finished') {
@@ -151,14 +153,15 @@ const TypingArena = ({
 
   return (
     <div className="mx-auto flex w-full max-w-[1220px] flex-col items-center">
-      <div
-        className={`mb-2 flex items-center gap-1.5 text-sm text-[var(--tp-subtext)] transition-opacity duration-300 ${
-          isFocusDimmed ? 'pointer-events-none opacity-0' : 'opacity-100'
-        }`}
-      >
-        <Globe className="h-3.5 w-3.5" aria-hidden="true" />
-        <span>{subtitleLabel}</span>
-      </div>
+      {subtitleLabel && (
+        <div
+          className={`mb-2 flex items-center gap-1.5 text-sm text-[var(--tp-subtext)] transition-opacity duration-300 ${
+            isFocusDimmed ? 'pointer-events-none opacity-0' : 'opacity-100'
+          }`}
+        >
+          <span>{subtitleLabel}</span>
+        </div>
+      )}
 
       <div className="w-full">
         <TypingLiveHud />

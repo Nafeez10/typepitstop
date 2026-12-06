@@ -556,7 +556,7 @@ describe('Auth use cases & guest session cookie lifecycle', () => {
     });
     expect(updatedUser.preferredTheme).toBe(createdTheme.id);
     expect(updatedUser.preferences.showLiveWpm).toBe(true);
-    expect(updatedUser.preferences.smoothCaret).toBe('medium');
+    expect(updatedUser.preferences.smoothCaret).toBe('slow');
 
     const deleteResult = await deleteThemeUseCase.execute({
       themeId: createdTheme.id,
