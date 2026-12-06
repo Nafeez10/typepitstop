@@ -23,7 +23,7 @@ const EMPTY_WORDS: string[] = [];
 const RaceRoomPage = () => {
   const { roomCode } = useParams<{ roomCode: string }>();
   const navigate = useNavigate();
-  const { playerKey } = useAuth();
+  const { playerKey, isLoading: isAuthLoading } = useAuth();
   const { raceIndicatorMode, trackPosition, setTypingActive } = usePreferences();
   const { ensureConnected, sendCommand, subscribe } = useSocket();
 
@@ -34,6 +34,7 @@ const RaceRoomPage = () => {
   const [countdownSecondsLeft, setCountdownSecondsLeft] = useState<number | null>(null);
   const [rankings, setRankings] = useState<RankedRacePlayer[] | null>(null);
   const [joinError, setJoinError] = useState<string | null>(null);
+  const [connectionAttempt, setConnectionAttempt] = useState(0);
 
   const normalizedRoomCode = roomCode?.trim().toUpperCase() ?? '';
   const selfPlayerKeyRef = useRef<string | null>(selfPlayerKey);
@@ -47,7 +48,7 @@ const RaceRoomPage = () => {
   }, [playerKey]);
 
   useEffect(() => {
-    if (!normalizedRoomCode) {
+    if (!normalizedRoomCode || isAuthLoading) {
       return;
     }
 
@@ -164,7 +165,7 @@ const RaceRoomPage = () => {
         sendCommand({ type: 'ROOM_LEAVE', roomCode: normalizedRoomCode });
       }
     };
-  }, [ensureConnected, normalizedRoomCode, sendCommand, subscribe]);
+  }, [connectionAttempt, ensureConnected, isAuthLoading, normalizedRoomCode, sendCommand, subscribe]);
 
   useEffect(() => {
     if (!startAtEpochMs || room?.status !== 'COUNTDOWN') {
@@ -242,15 +243,32 @@ const RaceRoomPage = () => {
 
   if (joinError) {
     return (
-      <main className="mx-auto flex w-full max-w-2xl flex-col items-center justify-center gap-4 px-4 py-16 text-center">
-        <p className="text-lg font-semibold text-[var(--tp-error)]">{joinError}</p>
-        <button
-          type="button"
-          onClick={() => navigate('/race')}
-          className="cursor-pointer rounded-md bg-[var(--tp-accent)] px-4 py-2 text-sm font-semibold text-[var(--tp-accent-text)]"
-        >
-          Back to Pit Race Hub
-        </button>
+      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center gap-5 px-6 py-16 text-center">
+        <div className="space-y-2">
+          <p className="font-mono-typing text-xs uppercase tracking-widest text-[var(--tp-subtext)]">
+            Room {normalizedRoomCode}
+          </p>
+          <p className="text-lg font-semibold text-[var(--tp-error)]">{joinError}</p>
+        </div>
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              setJoinError(null);
+              setConnectionAttempt((attempt) => attempt + 1);
+            }}
+            className="cursor-pointer rounded-lg border border-[var(--tp-border)] bg-[var(--tp-bg-subtle)] px-4 py-2 text-sm font-medium text-[var(--tp-text)] transition-colors hover:border-[var(--tp-accent)]"
+          >
+            Retry Connection
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/race')}
+            className="cursor-pointer rounded-lg bg-[var(--tp-accent)] px-4 py-2 text-sm font-semibold text-[var(--tp-accent-text)] transition-opacity hover:opacity-90"
+          >
+            Back to Pit Race Hub
+          </button>
+        </div>
       </main>
     );
   }
@@ -263,10 +281,10 @@ const RaceRoomPage = () => {
 
   if (room.status === 'WAITING') {
     return (
-      <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8">
-        <div className="flex items-center justify-between">
+      <main className="mx-auto flex w-full max-w-[1160px] flex-1 flex-col gap-6 px-6 py-8 sm:px-12">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <span className="text-xs uppercase tracking-wider text-[var(--tp-subtext)]">
-            Choose Race Indicator
+            Live Progress Indicator
           </span>
           <RaceIndicatorToggle />
         </div>
@@ -290,7 +308,7 @@ const RaceRoomPage = () => {
 
   if (room.status === 'FINISHED' && rankings) {
     return (
-      <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8">
+      <main className="mx-auto flex w-full max-w-[1160px] flex-1 flex-col gap-6 px-6 py-8 sm:px-12">
         <RacePodiumResults
           rankings={rankings}
           selfPlayerKey={selfPlayerKey}
@@ -316,7 +334,7 @@ const RaceRoomPage = () => {
           )}
           {room.status === 'RACING' && engine.status === 'finished' && (
             <span role="status" className="text-sm text-[var(--tp-accent)]">
-              Finished! Waiting for remaining drivers...
+              Finished! Waiting for remaining racers...
             </span>
           )}
         </div>

@@ -55,7 +55,7 @@ export class ResolveGuestSessionUseCase {
     const numericSuffix = Math.abs(
       parseInt(newGuestId.replace(/-/g, '').slice(0, 6), 16) % 9000,
     ) + 1000;
-    const displayName = `Driver-${numericSuffix}`;
+    const displayName = `Guest-${numericSuffix}`;
 
     const createdSession = await this.guestSessionRepository.create({
       id: newGuestId,

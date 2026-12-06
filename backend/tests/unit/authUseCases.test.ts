@@ -34,6 +34,7 @@ import type {
 } from '../../src/modules/auth/domain/ports/auth.ports';
 import { CookieSigner } from '../../src/modules/auth/infrastructure/security/CookieSigner';
 import { AuthError, TokenReuseDetectedError } from '../../src/shared/domain/AppError';
+import { isOriginAllowed } from '../../src/shared/security/originMatcher';
 import type { IClock } from '../../shared/domain/IClock';
 import type { IIdGenerator } from '../../shared/domain/IIdGenerator';
 import type { IUnitOfWork, TransactionContext } from '../../shared/domain/IUnitOfWork';
@@ -483,6 +484,7 @@ describe('Auth use cases & guest session cookie lifecycle', () => {
 
     const firstVisit = await resolveGuestUseCase.execute(undefined);
     expect(firstVisit.wasCreated).toBe(true);
+    expect(firstVisit.guestSession.displayName).toMatch(/^Guest-\d{4}$/);
 
     const reloadVisit = await resolveGuestUseCase.execute(firstVisit.signedCookieValue);
     expect(reloadVisit.wasCreated).toBe(false);
@@ -563,6 +565,21 @@ describe('Auth use cases & guest session cookie lifecycle', () => {
     expect(deleteResult.resetPreferredThemeTo).toBe('stealth');
     const afterDeleteUser = await userRepo.findById(user.id);
     expect(afterDeleteUser?.preferredTheme).toBe('stealth');
+  });
+
+  it('validates dev private LAN origins safely while blocking external origins', () => {
+    const allowed = ['http://localhost:5173'];
+
+    expect(isOriginAllowed('http://localhost:5173', allowed, false)).toBe(true);
+    expect(isOriginAllowed('http://192.168.1.42:5173', allowed, false)).toBe(false);
+    expect(isOriginAllowed('http://192.168.1.42:5173', allowed, true)).toBe(true);
+    expect(isOriginAllowed('http://127.0.0.1:5173', allowed, true)).toBe(true);
+    expect(isOriginAllowed('http://10.0.0.8:5173', allowed, true)).toBe(true);
+    expect(isOriginAllowed('http://macbook.local:5173', allowed, true)).toBe(true);
+    expect(isOriginAllowed('http://192.168.1.42:8080', allowed, true)).toBe(false);
+    expect(isOriginAllowed('https://evil.com', allowed, true)).toBe(false);
+    expect(isOriginAllowed('http://192.168.1.1.evil.com:5173', allowed, true)).toBe(false);
+    expect(isOriginAllowed('http://8.8.8.8:5173', allowed, true)).toBe(false);
   });
 });
 

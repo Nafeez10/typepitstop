@@ -206,7 +206,10 @@ export const createAuthModule = (deps: AuthModuleDeps) => {
   );
 
   const requireAuth = createRequireAuthMiddleware(tokenProvider);
-  const requireCsrf = createRequireCsrfMiddleware(deps.env.CORS_ORIGINS);
+  const requireCsrf = createRequireCsrfMiddleware(
+    deps.env.CORS_ORIGINS,
+    deps.env.NODE_ENV === 'development',
+  );
   const resolveHttpIdentity = createResolveHttpIdentityMiddleware(
     tokenProvider,
     resolveGuestSessionUseCase,

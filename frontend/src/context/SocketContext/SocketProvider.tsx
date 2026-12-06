@@ -38,6 +38,7 @@ export const SocketProvider = ({ children }: Props) => {
   const listenersRef = useRef<Set<WsEventListener>>(new Set());
   const pendingQueueRef = useRef<OutgoingWsCommand[]>([]);
   const heartbeatIntervalRef = useRef<number | null>(null);
+  const manualClosedSocketsRef = useRef<WeakSet<WebSocket>>(new WeakSet());
 
   const clearHeartbeat = useCallback(() => {
     if (heartbeatIntervalRef.current !== null) {
@@ -52,6 +53,7 @@ export const SocketProvider = ({ children }: Props) => {
     socketRef.current = null;
     connectPromiseRef.current = null;
     if (existing && (existing.readyState === WebSocket.OPEN || existing.readyState === WebSocket.CONNECTING)) {
+      manualClosedSocketsRef.current.add(existing);
       existing.close(1000, 'Client closing');
     }
     setStatus('disconnected');
@@ -68,6 +70,72 @@ export const SocketProvider = ({ children }: Props) => {
     closeSocket();
   }, [isAuthenticated, closeSocket]);
 
+  const openSingleConnection = useCallback(async (): Promise<void> => {
+    setStatus('connecting');
+    let wsUrl = resolveWsBaseUrl();
+
+    if (isAuthenticated) {
+      const ticketResponse = await AuthAPI.issueWsTicket();
+      const separator = wsUrl.includes('?') ? '&' : '?';
+      wsUrl = `${wsUrl}${separator}ticket=${encodeURIComponent(ticketResponse.ticket)}`;
+    }
+
+    await new Promise<void>((resolve, reject) => {
+      const socket = new WebSocket(wsUrl);
+      socketRef.current = socket;
+
+      socket.onopen = () => {
+        setStatus('connected');
+        clearHeartbeat();
+        heartbeatIntervalRef.current = window.setInterval(() => {
+          if (socket.readyState === WebSocket.OPEN) {
+            socket.send(JSON.stringify({ type: 'PING' }));
+          }
+        }, 25_000);
+
+        while (pendingQueueRef.current.length > 0 && socket.readyState === WebSocket.OPEN) {
+          const nextCommand = pendingQueueRef.current.shift();
+          if (nextCommand) {
+            socket.send(JSON.stringify(nextCommand));
+          }
+        }
+        resolve();
+      };
+
+      socket.onmessage = (messageEvent) => {
+        try {
+          const parsed = JSON.parse(String(messageEvent.data)) as IncomingWsEvent;
+          for (const listener of listenersRef.current) {
+            listener(parsed);
+          }
+        } catch {
+          // Ignore unparseable server frames
+        }
+      };
+
+      socket.onerror = () => {
+        if (manualClosedSocketsRef.current.has(socket)) {
+          return;
+        }
+        if (socket.readyState !== WebSocket.OPEN) {
+          setStatus('disconnected');
+          reject(new Error('WebSocket connection failed'));
+        }
+      };
+
+      socket.onclose = () => {
+        clearHeartbeat();
+        if (socketRef.current === socket) {
+          socketRef.current = null;
+        }
+        setStatus('disconnected');
+        if (manualClosedSocketsRef.current.has(socket)) {
+          reject(new Error('WebSocket connection replaced'));
+        }
+      };
+    });
+  }, [clearHeartbeat, isAuthenticated]);
+
   const ensureConnected = useCallback(async (): Promise<void> => {
     if (socketRef.current?.readyState === WebSocket.OPEN) {
       return;
@@ -77,76 +145,32 @@ export const SocketProvider = ({ children }: Props) => {
     }
 
     const promise = (async () => {
-      setStatus('connecting');
-      let wsUrl = resolveWsBaseUrl();
-
-      if (isAuthenticated) {
-        const ticketResponse = await AuthAPI.issueWsTicket();
-        const separator = wsUrl.includes('?') ? '&' : '?';
-        wsUrl = `${wsUrl}${separator}ticket=${encodeURIComponent(ticketResponse.ticket)}`;
+      try {
+        await openSingleConnection();
+      } catch {
+        await new Promise<void>((resolveDelay) => {
+          window.setTimeout(resolveDelay, 250);
+        });
+        await openSingleConnection();
       }
-
-      await new Promise<void>((resolve, reject) => {
-        const socket = new WebSocket(wsUrl);
-        socketRef.current = socket;
-
-        socket.onopen = () => {
-          setStatus('connected');
-          clearHeartbeat();
-          heartbeatIntervalRef.current = window.setInterval(() => {
-            if (socket.readyState === WebSocket.OPEN) {
-              socket.send(JSON.stringify({ type: 'PING' }));
-            }
-          }, 25_000);
-
-          while (pendingQueueRef.current.length > 0 && socket.readyState === WebSocket.OPEN) {
-            const nextCommand = pendingQueueRef.current.shift();
-            if (nextCommand) {
-              socket.send(JSON.stringify(nextCommand));
-            }
-          }
-          resolve();
-        };
-
-        socket.onmessage = (messageEvent) => {
-          try {
-            const parsed = JSON.parse(String(messageEvent.data)) as IncomingWsEvent;
-            for (const listener of listenersRef.current) {
-              listener(parsed);
-            }
-          } catch {
-            // Ignore unparseable server frames
-          }
-        };
-
-        socket.onerror = () => {
-          if (socket.readyState !== WebSocket.OPEN) {
-            setStatus('disconnected');
-            reject(new Error('WebSocket connection failed'));
-          }
-        };
-
-        socket.onclose = () => {
-          clearHeartbeat();
-          if (socketRef.current === socket) {
-            socketRef.current = null;
-          }
-          setStatus('disconnected');
-        };
-      });
     })().finally(() => {
       connectPromiseRef.current = null;
     });
 
     connectPromiseRef.current = promise;
     return promise;
-  }, [clearHeartbeat, isAuthenticated]);
+  }, [openSingleConnection]);
 
   const sendCommand = useCallback((command: OutgoingWsCommand) => {
     const socket = socketRef.current;
     if (socket && socket.readyState === WebSocket.OPEN) {
       socket.send(JSON.stringify(command));
       return;
+    }
+    if (command.type === 'ROOM_JOIN') {
+      pendingQueueRef.current = pendingQueueRef.current.filter(
+        (queued) => !(queued.type === 'ROOM_JOIN' && queued.roomCode === command.roomCode),
+      );
     }
     pendingQueueRef.current.push(command);
   }, []);

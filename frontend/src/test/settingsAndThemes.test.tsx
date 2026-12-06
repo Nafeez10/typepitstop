@@ -193,7 +193,7 @@ describe('Live typing HUD, theme security validation & custom theme builder', ()
       user: null,
       guest: null,
       playerKey: 'guest:test',
-      displayName: 'GuestDriver',
+      displayName: 'Guest-1024',
       isAuthenticated: false,
       isLoading: false,
       login: vi.fn(async () => undefined),
@@ -278,7 +278,7 @@ describe('Live typing HUD, theme security validation & custom theme builder', ()
       user: null,
       guest: null,
       playerKey: 'guest:test',
-      displayName: 'GuestDriver',
+      displayName: 'Guest-1024',
       isAuthenticated: false,
       isLoading: false,
       login: vi.fn(async () => undefined),
@@ -340,6 +340,74 @@ describe('Live typing HUD, theme security validation & custom theme builder', ()
     expect(sendCommandMock).not.toHaveBeenCalledWith({
       type: 'ROOM_LEAVE',
       roomCode: 'EXPIRE',
+    });
+    expect(screen.getByText('Guest-1024')).toBeInTheDocument();
+  });
+
+  it('waits for auth session resolution before connecting WS on direct room URL paste', async () => {
+    const ensureConnectedMock = vi.fn(async () => undefined);
+    const sendCommandMock = vi.fn();
+    const socketMock: SocketContextValue = {
+      status: 'disconnected',
+      ensureConnected: ensureConnectedMock,
+      sendCommand: sendCommandMock,
+      subscribe: () => () => undefined,
+    };
+
+    const loadingAuthMock: AuthContextValue = {
+      session: null,
+      user: null,
+      guest: null,
+      playerKey: null,
+      displayName: 'Guest',
+      isAuthenticated: false,
+      isLoading: true,
+      login: vi.fn(async () => undefined),
+      logout: vi.fn(async () => undefined),
+      refreshSession: vi.fn(async () => undefined),
+      updateGuestDisplayName: vi.fn(async () => undefined),
+    };
+
+    const resolvedAuthMock: AuthContextValue = {
+      ...loadingAuthMock,
+      playerKey: 'guest:resolved-id',
+      displayName: 'Guest-2048',
+      isLoading: false,
+    };
+
+    const { rerender } = render(
+      <MemoryRouter initialEntries={['/room/DIRECT']}>
+        <AuthContext.Provider value={loadingAuthMock}>
+          <PreferencesContext.Provider value={createPreferencesContextMock()}>
+            <SocketContext.Provider value={socketMock}>
+              <Routes>
+                <Route path="/room/:roomCode" element={<RaceRoomPage />} />
+              </Routes>
+            </SocketContext.Provider>
+          </PreferencesContext.Provider>
+        </AuthContext.Provider>
+      </MemoryRouter>,
+    );
+
+    expect(ensureConnectedMock).not.toHaveBeenCalled();
+
+    rerender(
+      <MemoryRouter initialEntries={['/room/DIRECT']}>
+        <AuthContext.Provider value={resolvedAuthMock}>
+          <PreferencesContext.Provider value={createPreferencesContextMock()}>
+            <SocketContext.Provider value={socketMock}>
+              <Routes>
+                <Route path="/room/:roomCode" element={<RaceRoomPage />} />
+              </Routes>
+            </SocketContext.Provider>
+          </PreferencesContext.Provider>
+        </AuthContext.Provider>
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(ensureConnectedMock).toHaveBeenCalledTimes(1);
+      expect(sendCommandMock).toHaveBeenCalledWith({ type: 'ROOM_JOIN', roomCode: 'DIRECT' });
     });
   });
 });

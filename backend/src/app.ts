@@ -7,6 +7,7 @@ import { errorHandlerMiddleware } from './shared/http/errorHandler.middleware';
 import { createHealthRouter } from './shared/http/health.routes';
 import { httpLoggerMiddleware } from './shared/http/httpLogger.middleware';
 import { requestIdMiddleware } from './shared/http/requestId.middleware';
+import { isOriginAllowed } from './shared/security/originMatcher';
 
 export const createApp = (container: AppContainer): Express => {
   const app = express();
@@ -23,9 +24,10 @@ export const createApp = (container: AppContainer): Express => {
           callback(null, true);
           return;
         }
-        const normalizedOrigin = requestOrigin.replace(/\/$/, '');
-        const isAllowed = container.env.CORS_ORIGINS.some(
-          (allowed) => allowed.replace(/\/$/, '') === normalizedOrigin,
+        const isAllowed = isOriginAllowed(
+          requestOrigin,
+          container.env.CORS_ORIGINS,
+          container.env.NODE_ENV === 'development',
         );
         callback(isAllowed ? null : new Error('Origin not allowed by CORS'), isAllowed);
       },

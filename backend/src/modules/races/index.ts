@@ -136,6 +136,7 @@ export const createRacesModule = (deps: RacesModuleDeps) => {
     new WsServer({
       httpServer,
       allowedOrigins: deps.env.CORS_ORIGINS,
+      allowDevPrivateOrigins: deps.env.NODE_ENV === 'development',
       resolveWsIdentity: deps.resolveWsIdentity,
       joinRoomUseCase,
       leaveRoomUseCase,

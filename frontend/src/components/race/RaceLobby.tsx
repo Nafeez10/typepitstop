@@ -1,8 +1,7 @@
 import { useState } from 'react';
-import { Check, Copy, Crown, LogOut, Play } from 'lucide-react';
+import { Check, Copy, Crown, Link2, LogOut, Play } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import ConfirmDialog from '@/components/ui/confirm-dialog';
 import { getRacerColor } from '@/constants/race';
 import type { RaceRoomState } from '@/types';
@@ -24,7 +23,7 @@ const RaceLobby = ({
   onLeaveRoom,
 }: Props) => {
   const [confirmLeaveOpen, setConfirmLeaveOpen] = useState(false);
-  const [copiedInvite, setCopiedInvite] = useState(false);
+  const [copiedMode, setCopiedMode] = useState<'code' | 'link' | null>(null);
 
   const selfPlayer = room.players.find((player) => player.playerKey === selfPlayerKey) ?? null;
   const isHost = Boolean(selfPlayer?.isHost);
@@ -32,43 +31,60 @@ const RaceLobby = ({
     room.players.length >= 2 &&
     room.players.every((player) => player.isHost || player.isReady);
 
-  const handleCopyInvite = async () => {
-    const inviteUrl = `${window.location.origin}/room/${room.roomCode}`;
-    await navigator.clipboard.writeText(inviteUrl);
-    setCopiedInvite(true);
-    toast.success(`Invite link copied (${room.roomCode})`);
-    window.setTimeout(() => setCopiedInvite(false), 2000);
+  const handleCopy = async (kind: 'code' | 'link') => {
+    const clipboardValue =
+      kind === 'code'
+        ? room.roomCode
+        : `${window.location.origin}/room/${room.roomCode}`;
+    await navigator.clipboard.writeText(clipboardValue);
+    setCopiedMode(kind);
+    toast.success(
+      kind === 'code'
+        ? `Room code ${room.roomCode} copied`
+        : `Invite URL copied (${room.roomCode})`,
+    );
+    window.setTimeout(() => setCopiedMode(null), 2000);
   };
 
   return (
-    <Card className="w-full space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="text-xs uppercase tracking-wider text-[var(--tp-subtext)]">
-            Pit Room • {room.mode} ({room.modeValue} words)
+    <div className="w-full space-y-6">
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--tp-border)]/80 bg-[var(--tp-bg-subtle)]/60 p-6">
+        <div className="space-y-1.5">
+          <p className="font-mono-typing text-xs uppercase tracking-wider text-[var(--tp-subtext)]">
+            Starting Grid · {room.mode} ({room.modeValue} words) · {room.players.length}/4 racers
           </p>
-          <div className="mt-1 flex items-center gap-3">
-            <h1 className="font-mono-typing text-3xl font-bold tracking-widest text-[var(--tp-accent)]">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="font-mono-typing text-3xl font-bold tracking-[0.22em] text-[var(--tp-accent)] sm:text-4xl">
               {room.roomCode}
             </h1>
-            <Button variant="secondary" size="sm" onClick={handleCopyInvite}>
-              {copiedInvite ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-              {copiedInvite ? 'Copied' : 'Copy Invite'}
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button variant="secondary" size="sm" onClick={() => void handleCopy('code')}>
+                {copiedMode === 'code' ? (
+                  <Check className="h-3.5 w-3.5 text-[var(--tp-accent)]" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
+                {copiedMode === 'code' ? 'Code Copied' : 'Copy Code'}
+              </Button>
+              <Button variant="secondary" size="sm" onClick={() => void handleCopy('link')}>
+                {copiedMode === 'link' ? (
+                  <Check className="h-3.5 w-3.5 text-[var(--tp-accent)]" />
+                ) : (
+                  <Link2 className="h-3.5 w-3.5" />
+                )}
+                {copiedMode === 'link' ? 'Link Copied' : 'Copy Invite Link'}
+              </Button>
+            </div>
           </div>
         </div>
 
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => setConfirmLeaveOpen(true)}
-        >
+        <Button variant="ghost" size="sm" onClick={() => setConfirmLeaveOpen(true)}>
           <LogOut className="h-4 w-4" aria-hidden="true" />
           Leave Room
         </Button>
-      </div>
+      </section>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
         {[0, 1, 2, 3].map((seatIndex) => {
           const player = room.players.find((candidate) => candidate.seatIndex === seatIndex);
           const color = getRacerColor(seatIndex);
@@ -77,9 +93,9 @@ const RaceLobby = ({
             return (
               <div
                 key={seatIndex}
-                className="flex items-center justify-between rounded-lg border border-dashed border-[var(--tp-border)] bg-[var(--tp-bg)]/50 px-4 py-3 text-sm text-[var(--tp-subtext)]"
+                className="flex items-center justify-between rounded-xl border border-dashed border-[var(--tp-border)]/70 px-4 py-4 font-mono-typing text-xs text-[var(--tp-subtext)]"
               >
-                <span>Seat {seatIndex + 1} — Waiting for racer...</span>
+                <span>Seat {seatIndex + 1} · Waiting for racer...</span>
               </div>
             );
           }
@@ -87,12 +103,13 @@ const RaceLobby = ({
           return (
             <div
               key={player.playerKey}
-              className="flex items-center justify-between rounded-lg border border-[var(--tp-border)] bg-[var(--tp-bg)] px-4 py-3"
+              style={{ borderLeftColor: color.hex }}
+              className="flex items-center justify-between rounded-xl border border-[var(--tp-border)]/80 border-l-4 bg-[var(--tp-bg-subtle)]/55 px-4 py-3.5"
             >
               <div className="flex items-center gap-3">
                 <span
                   style={{ backgroundColor: color.hex, color: '#111114' }}
-                  className="flex h-8 w-8 items-center justify-center rounded-full font-mono-typing text-xs font-bold"
+                  className="flex h-9 w-9 items-center justify-center rounded-full font-mono-typing text-xs font-bold"
                 >
                   {getInitials(player.displayName)}
                 </span>
@@ -100,7 +117,7 @@ const RaceLobby = ({
                   <div className="flex items-center gap-1.5 text-sm font-semibold text-[var(--tp-text)]">
                     <span>{player.displayName}</span>
                     {player.playerKey === selfPlayerKey && (
-                      <span className="rounded bg-[var(--tp-bg-subtle)] px-1.5 py-0.5 text-[10px] text-[var(--tp-accent)]">
+                      <span className="rounded bg-[var(--tp-bg)] px-1.5 py-0.5 font-mono-typing text-[10px] text-[var(--tp-accent)]">
                         You
                       </span>
                     )}
@@ -109,41 +126,48 @@ const RaceLobby = ({
                     )}
                   </div>
                   <p className="text-xs text-[var(--tp-subtext)]">
-                    {player.userId ? 'Verified racer' : 'Guest driver'}
+                    {player.userId ? 'Registered racer' : 'Guest racer'}
                   </p>
                 </div>
               </div>
 
               <span
-                className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                  player.isReady
+                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${
+                  player.isReady || player.isHost
                     ? 'bg-emerald-500/15 text-emerald-400'
-                    : 'bg-[var(--tp-bg-subtle)] text-[var(--tp-subtext)]'
+                    : 'bg-[var(--tp-bg)] text-[var(--tp-subtext)]'
                 }`}
               >
-                {player.isHost ? 'Host' : player.isReady ? 'Ready' : 'Not Ready'}
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    player.isReady || player.isHost ? 'bg-emerald-400' : 'bg-[var(--tp-subtext)]'
+                  }`}
+                  aria-hidden="true"
+                />
+                {player.isHost ? 'Host' : player.isReady ? 'Ready' : 'Waiting'}
               </span>
             </div>
           );
         })}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--tp-border)] pt-4">
-        <p className="text-xs text-[var(--tp-subtext)]">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--tp-border)]/70 pt-5">
+        <p className="font-mono-typing text-xs text-[var(--tp-subtext)]">
           {room.players.length < 2
-            ? 'Share the room code with at least 1 other racer (max 4 players).'
+            ? 'Share the room code or invite link with at least 1 other racer (max 4).'
             : allReady
-              ? 'All drivers ready. Host can start the race!'
-              : 'Waiting for all drivers to click Ready.'}
+              ? 'All racers ready. Host can launch the countdown.'
+              : 'Waiting for all racers to mark Ready.'}
         </p>
 
         <div className="flex items-center gap-3">
           {!isHost && selfPlayer && (
             <Button
               variant={selfPlayer.isReady ? 'secondary' : 'default'}
+              size="lg"
               onClick={() => onToggleReady(!selfPlayer.isReady)}
             >
-              {selfPlayer.isReady ? 'Unready' : 'Ready Up'}
+              {selfPlayer.isReady ? 'Cancel Ready' : 'Ready Up'}
             </Button>
           )}
 
@@ -168,9 +192,8 @@ const RaceLobby = ({
         }}
         onCancel={() => setConfirmLeaveOpen(false)}
       />
-    </Card>
+    </div>
   );
 };
 
 export default RaceLobby;
-

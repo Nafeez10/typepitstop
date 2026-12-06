@@ -4,6 +4,7 @@ import { WebSocket, WebSocketServer } from 'ws';
 import { AppError } from '../../../../shared/domain/AppError';
 import { logger } from '../../../../shared/infrastructure/logger';
 import { activeWsConnectionsGauge } from '../../../../shared/infrastructure/metrics';
+import { isOriginAllowed } from '../../../../shared/security/originMatcher';
 import type { PlayerIdentity } from '../../../auth/index';
 import type { LeaveRoomUseCase } from '../../application/LeaveRoomUseCase';
 import { WsCommandRegistry, type WsConnectionSession } from './WsCommandRegistry';
@@ -30,6 +31,7 @@ interface AuthenticatedUpgradeRequest extends IncomingMessage {
 export interface WsServerDeps {
   httpServer: HttpServer;
   allowedOrigins: string[];
+  allowDevPrivateOrigins?: boolean;
   resolveWsIdentity: (params: {
     ticket: string | null;
     cookieHeader: string | undefined;
@@ -46,7 +48,6 @@ export interface WsServerDeps {
 
 export class WsServer {
   private readonly wss: WebSocketServer;
-  private readonly allowedOriginsSet: Set<string>;
   private readonly sessions = new Map<WebSocket, WsConnectionSession>();
   private readonly isAliveMap = new WeakMap<WebSocket, boolean>();
   private readonly frameCounters = new WeakMap<
@@ -59,9 +60,6 @@ export class WsServer {
   private heartbeatTimer: NodeJS.Timeout | null = null;
 
   constructor(private readonly deps: WsServerDeps) {
-    this.allowedOriginsSet = new Set(
-      deps.allowedOrigins.map((origin) => origin.replace(/\/$/, '')),
-    );
     this.wss = new WebSocketServer({
       noServer: true,
       maxPayload: MAX_WS_PAYLOAD_BYTES,
@@ -112,8 +110,14 @@ export class WsServer {
         return;
       }
 
-      const originHeader = request.headers.origin?.replace(/\/$/, '');
-      if (!originHeader || !this.allowedOriginsSet.has(originHeader)) {
+      const originHeader = request.headers.origin;
+      if (
+        !isOriginAllowed(
+          originHeader,
+          this.deps.allowedOrigins,
+          Boolean(this.deps.allowDevPrivateOrigins),
+        )
+      ) {
         socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
         socket.destroy();
         return;

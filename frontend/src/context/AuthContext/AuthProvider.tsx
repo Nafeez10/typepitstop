@@ -53,7 +53,7 @@ export const AuthProvider = ({ children }: Props) => {
       user,
       guest,
       playerKey: session?.playerKey ?? null,
-      displayName: user?.username ?? guest?.displayName ?? 'Driver',
+      displayName: user?.username ?? guest?.displayName ?? 'Guest',
       isAuthenticated,
       isLoading,
       login,
