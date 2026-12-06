@@ -5,10 +5,14 @@ import { useForm } from 'react-hook-form';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { AuthAPI } from '@/api/routes/AuthAPI';
-import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import InputContainer from '@/components/ui/InputContainer';
+import {
+  LoadingButton,
+  submitWithValidation,
+  useAsyncAction,
+} from '@/components/ui/loading-button';
 import { resetPasswordSchema, type ResetPasswordFormValues } from '@/schemas/auth';
 
 const ResetPasswordPage = () => {
@@ -22,7 +26,7 @@ const ResetPasswordPage = () => {
   const {
     register,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    formState: { errors },
   } = useForm<ResetPasswordFormValues>({
     resolver: zodResolver(resetPasswordSchema),
     mode: 'onTouched',
@@ -37,6 +41,10 @@ const ResetPasswordPage = () => {
     navigate('/login');
   };
 
+  const resetPasswordAction = useAsyncAction({
+    action: () => submitWithValidation(handleSubmit, onSubmit),
+  });
+
   return (
     <div className="mx-auto flex w-full max-w-md flex-col justify-center px-4 py-12">
       <Card>
@@ -50,7 +58,14 @@ const ResetPasswordPage = () => {
             </Link>
           </div>
         ) : (
-          <form noValidate onSubmit={handleSubmit(onSubmit)} className="mt-6">
+          <form
+            noValidate
+            onSubmit={(event) => {
+              event.preventDefault();
+              resetPasswordAction.run();
+            }}
+            className="mt-6"
+          >
             <InputContainer
               htmlFor="reset-password"
               label="New password"
@@ -102,9 +117,18 @@ const ResetPasswordPage = () => {
               />
             </InputContainer>
 
-            <Button type="submit" disabled={isSubmitting} className="w-full" size="lg">
-              {isSubmitting ? 'Updating password...' : 'Update Password'}
-            </Button>
+            <LoadingButton
+              type="submit"
+              status={resetPasswordAction.status}
+              variant="primary"
+              size="lg"
+              className="w-full"
+              pendingLabel="Updating password..."
+              successLabel="Password updated"
+              errorLabel="Try again"
+            >
+              Update Password
+            </LoadingButton>
           </form>
         )}
       </Card>

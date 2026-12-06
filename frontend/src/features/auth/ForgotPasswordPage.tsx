@@ -4,10 +4,14 @@ import { useForm } from 'react-hook-form';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { AuthAPI } from '@/api/routes/AuthAPI';
-import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import InputContainer from '@/components/ui/InputContainer';
+import {
+  LoadingButton,
+  submitWithValidation,
+  useAsyncAction,
+} from '@/components/ui/loading-button';
 import { forgotPasswordSchema, type ForgotPasswordFormValues } from '@/schemas/auth';
 
 const ForgotPasswordPage = () => {
@@ -17,7 +21,7 @@ const ForgotPasswordPage = () => {
   const {
     register,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    formState: { errors },
   } = useForm<ForgotPasswordFormValues>({
     resolver: zodResolver(forgotPasswordSchema),
     mode: 'onTouched',
@@ -28,6 +32,10 @@ const ForgotPasswordPage = () => {
     toast.success(response.message);
     setSubmitted(true);
   };
+
+  const forgotPasswordAction = useAsyncAction({
+    action: () => submitWithValidation(handleSubmit, onSubmit),
+  });
 
   return (
     <div className="mx-auto flex w-full max-w-md flex-col justify-center px-4 py-12">
@@ -45,7 +53,14 @@ const ForgotPasswordPage = () => {
             </Link>
           </div>
         ) : (
-          <form noValidate onSubmit={handleSubmit(onSubmit)} className="mt-6">
+          <form
+            noValidate
+            onSubmit={(event) => {
+              event.preventDefault();
+              forgotPasswordAction.run();
+            }}
+            className="mt-6"
+          >
             <InputContainer
               htmlFor="forgot-email"
               label="Email"
@@ -69,9 +84,18 @@ const ForgotPasswordPage = () => {
               />
             </InputContainer>
 
-            <Button type="submit" disabled={isSubmitting} className="w-full" size="lg">
-              {isSubmitting ? 'Sending link...' : 'Send Reset Link'}
-            </Button>
+            <LoadingButton
+              type="submit"
+              status={forgotPasswordAction.status}
+              variant="primary"
+              size="lg"
+              className="w-full"
+              pendingLabel="Sending link..."
+              successLabel="Link sent"
+              errorLabel="Try again"
+            >
+              Send Reset Link
+            </LoadingButton>
           </form>
         )}
       </Card>

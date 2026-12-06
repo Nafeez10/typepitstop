@@ -9,6 +9,11 @@ import { Card } from '@/components/ui/card';
 import { ColorPicker } from '@/components/ui/color-picker';
 import { Input } from '@/components/ui/input';
 import InputContainer from '@/components/ui/InputContainer';
+import {
+  LoadingButton,
+  submitWithValidation,
+  useAsyncAction,
+} from '@/components/ui/loading-button';
 import type { TypingThemePalette } from '@/constants/themes';
 import {
   computeContrastRatio,
@@ -89,7 +94,7 @@ const CustomThemeBuilder = ({
     watch,
     setValue,
     reset,
-    formState: { errors, isSubmitting },
+    formState: { errors },
   } = useForm<CustomThemeFormValues>({
     resolver: zodResolver(customThemeFormSchema),
     mode: 'onTouched',
@@ -144,6 +149,10 @@ const CustomThemeBuilder = ({
     });
     toast.success(editingTheme ? 'Custom theme updated' : 'Custom theme created and applied');
   };
+
+  const saveThemeAction = useAsyncAction({
+    action: () => submitWithValidation(handleSubmit, onSubmit),
+  });
 
   const handleCopyJson = async () => {
     const jsonPayload = JSON.stringify(
@@ -277,7 +286,14 @@ const CustomThemeBuilder = ({
         </div>
       )}
 
-      <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+      <form
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          saveThemeAction.run();
+        }}
+        className="space-y-5"
+      >
         <InputContainer
           htmlFor="custom-theme-name"
           label="Theme Name"
@@ -353,14 +369,18 @@ const CustomThemeBuilder = ({
               Cancel Edit
             </Button>
           )}
-          <Button type="submit" disabled={isSubmitting}>
-            <Check className="h-4 w-4" aria-hidden="true" />
-            {isSubmitting
-              ? 'Saving...'
-              : editingTheme
-                ? 'Update Custom Theme'
-                : 'Save & Apply Theme'}
-          </Button>
+          <LoadingButton
+            type="submit"
+            status={saveThemeAction.status}
+            variant="primary"
+            size="md"
+            idleIcon={<Check className="h-4 w-4" aria-hidden="true" />}
+            pendingLabel="Saving..."
+            successLabel="Saved"
+            errorLabel="Try again"
+          >
+            {editingTheme ? 'Update Custom Theme' : 'Save & Apply Theme'}
+          </LoadingButton>
         </div>
       </form>
     </Card>

@@ -5,10 +5,14 @@ import { useForm } from 'react-hook-form';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { AuthAPI } from '@/api/routes/AuthAPI';
-import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import InputContainer from '@/components/ui/InputContainer';
+import {
+  LoadingButton,
+  submitWithValidation,
+  useAsyncAction,
+} from '@/components/ui/loading-button';
 import { useAuth } from '@/context/AuthContext';
 import { loginSchema, type LoginFormValues } from '@/schemas/auth';
 import { extractErrorMessage } from '@/utils/error';
@@ -25,7 +29,7 @@ const LoginPage = () => {
   const {
     register,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    formState: { errors },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
     mode: 'onTouched',
@@ -45,8 +49,13 @@ const LoginPage = () => {
       if (message.toLowerCase().includes('verify your email')) {
         setUnverifiedEmail(values.email);
       }
+      throw error;
     }
   };
+
+  const loginAction = useAsyncAction({
+    action: () => submitWithValidation(handleSubmit, onSubmit),
+  });
 
   const handleResendVerification = async () => {
     if (!unverifiedEmail) {
@@ -64,7 +73,14 @@ const LoginPage = () => {
           Save personal bests, test history, and race wins to your profile.
         </p>
 
-        <form noValidate onSubmit={handleSubmit(onSubmit)} className="mt-6">
+        <form
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            loginAction.run();
+          }}
+          className="mt-6"
+        >
           <InputContainer
             htmlFor="login-email"
             label="Email"
@@ -128,21 +144,33 @@ const LoginPage = () => {
             </Link>
           </div>
 
-          <Button type="submit" disabled={isSubmitting} className="w-full" size="lg">
-            {isSubmitting ? 'Signing in...' : 'Sign In'}
-          </Button>
+          <LoadingButton
+            type="submit"
+            status={loginAction.status}
+            variant="primary"
+            size="lg"
+            className="w-full"
+            pendingLabel="Signing in..."
+            successLabel="Signed in"
+            errorLabel="Sign in failed"
+          >
+            Sign In
+          </LoadingButton>
         </form>
 
         {unverifiedEmail && (
-          <div className="mt-4 rounded-lg border border-[var(--tp-border)] bg-[var(--tp-bg)] p-3 text-xs">
+          <div className="mt-4 space-y-2 rounded-lg border border-[var(--tp-border)] bg-[var(--tp-bg)] p-3 text-xs">
             <p className="text-[var(--tp-text)]">Need a new verification link for {unverifiedEmail}?</p>
-            <button
-              type="button"
-              onClick={handleResendVerification}
-              className="mt-1 font-semibold text-[var(--tp-accent)] hover:underline cursor-pointer"
+            <LoadingButton
+              onAction={handleResendVerification}
+              variant="secondary"
+              size="sm"
+              pendingLabel="Sending..."
+              successLabel="Link sent"
+              errorLabel="Try again"
             >
               Resend verification email
-            </button>
+            </LoadingButton>
           </div>
         )}
 

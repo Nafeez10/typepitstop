@@ -5,10 +5,14 @@ import { useForm } from 'react-hook-form';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { AuthAPI } from '@/api/routes/AuthAPI';
-import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import InputContainer from '@/components/ui/InputContainer';
+import {
+  LoadingButton,
+  submitWithValidation,
+  useAsyncAction,
+} from '@/components/ui/loading-button';
 import { registerSchema, type RegisterFormValues } from '@/schemas/auth';
 
 const RegisterPage = () => {
@@ -22,7 +26,7 @@ const RegisterPage = () => {
   const {
     register,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    formState: { errors },
   } = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
     mode: 'onTouched',
@@ -37,6 +41,10 @@ const RegisterPage = () => {
     toast.success(response.message);
     setRegisteredEmail(values.email);
   };
+
+  const registerAction = useAsyncAction({
+    action: () => submitWithValidation(handleSubmit, onSubmit),
+  });
 
   return (
     <div className="mx-auto flex w-full max-w-md flex-col justify-center px-4 py-12">
@@ -57,7 +65,14 @@ const RegisterPage = () => {
             </Link>
           </div>
         ) : (
-          <form noValidate onSubmit={handleSubmit(onSubmit)} className="mt-6">
+          <form
+            noValidate
+            onSubmit={(event) => {
+              event.preventDefault();
+              registerAction.run();
+            }}
+            className="mt-6"
+          >
             <InputContainer
               htmlFor="register-username"
               label="Username"
@@ -156,9 +171,18 @@ const RegisterPage = () => {
               />
             </InputContainer>
 
-            <Button type="submit" disabled={isSubmitting} className="mt-2 w-full" size="lg">
-              {isSubmitting ? 'Creating account...' : 'Create Account'}
-            </Button>
+            <LoadingButton
+              type="submit"
+              status={registerAction.status}
+              variant="primary"
+              size="lg"
+              className="mt-2 w-full"
+              pendingLabel="Creating account..."
+              successLabel="Account created"
+              errorLabel="Try again"
+            >
+              Create Account
+            </LoadingButton>
           </form>
         )}
 

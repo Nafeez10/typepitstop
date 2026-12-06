@@ -16,9 +16,13 @@ import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { RacesAPI } from '@/api/routes/RacesAPI';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import InputContainer from '@/components/ui/InputContainer';
+import {
+  LoadingButton,
+  submitWithValidation,
+  useAsyncAction,
+} from '@/components/ui/loading-button';
 import { useAuth } from '@/context/AuthContext';
 import {
   guestDisplayNameSchema,
@@ -36,7 +40,6 @@ const RaceHubPage = () => {
   const [wordCount, setWordCount] = useState<number>(25);
   const [punctuation, setPunctuation] = useState(false);
   const [numbers, setNumbers] = useState(false);
-  const [isCreating, setIsCreating] = useState(false);
   const [isEditingGuestName, setIsEditingGuestName] = useState(false);
 
   const roomCodeErrorId = useId();
@@ -54,7 +57,6 @@ const RaceHubPage = () => {
   });
 
   const handleCreateRoom = async () => {
-    setIsCreating(true);
     try {
       const response = await RacesAPI.createRoom({
         mode: raceMode,
@@ -66,8 +68,7 @@ const RaceHubPage = () => {
       navigate(`/room/${response.room.roomCode}`);
     } catch (error) {
       toast.error(extractErrorMessage(error));
-    } finally {
-      setIsCreating(false);
+      throw error;
     }
   };
 
@@ -80,8 +81,13 @@ const RaceHubPage = () => {
       const message = extractErrorMessage(error);
       joinForm.setError('roomCode', { message });
       toast.error(message);
+      throw error;
     }
   };
+
+  const joinRoomAction = useAsyncAction({
+    action: () => submitWithValidation(joinForm.handleSubmit, handleJoinRoom),
+  });
 
   const handleUpdateGuestName = async (values: GuestDisplayNameFormValues) => {
     await updateGuestDisplayName(values.displayName);
@@ -291,10 +297,17 @@ const RaceHubPage = () => {
           </div>
 
           <div>
-            <Button onClick={handleCreateRoom} disabled={isCreating} size="lg">
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              {isCreating ? 'Creating Room...' : 'Create Room'}
-            </Button>
+            <LoadingButton
+              onAction={handleCreateRoom}
+              variant="primary"
+              size="lg"
+              idleIcon={<Plus className="h-4 w-4" aria-hidden="true" />}
+              pendingLabel="Creating Room..."
+              successLabel="Room Created"
+              errorLabel="Try again"
+            >
+              Create Room
+            </LoadingButton>
           </div>
         </section>
 
@@ -317,7 +330,10 @@ const RaceHubPage = () => {
 
           <form
             noValidate
-            onSubmit={joinForm.handleSubmit(handleJoinRoom)}
+            onSubmit={(event) => {
+              event.preventDefault();
+              joinRoomAction.run();
+            }}
             className="space-y-4"
           >
             <InputContainer
@@ -342,16 +358,19 @@ const RaceHubPage = () => {
               />
             </InputContainer>
 
-            <Button
+            <LoadingButton
               type="submit"
+              status={joinRoomAction.status}
               variant="secondary"
-              disabled={joinForm.formState.isSubmitting}
-              className="w-full"
               size="lg"
+              className="w-full"
+              idleIcon={<ArrowRight className="h-4 w-4" aria-hidden="true" />}
+              pendingLabel="Joining..."
+              successLabel="Joined"
+              errorLabel="Try again"
             >
-              {joinForm.formState.isSubmitting ? 'Joining...' : 'Join Room'}
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Button>
+              Join Room
+            </LoadingButton>
           </form>
         </section>
       </div>
