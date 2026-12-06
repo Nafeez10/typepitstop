@@ -28,7 +28,7 @@ const RacePodiumResults = ({
           <p className="font-mono-typing text-[11px] uppercase tracking-[0.16em] text-[var(--tp-subtext)]">
             CHECKERED FLAG · FINAL CLASSIFICATION
           </p>
-          <h2 className="text-2xl font-bold tracking-tight text-[var(--tp-text)] sm:text-3xl">
+          <h2 className="font-display text-xl font-semibold tracking-tight text-[var(--tp-text)] sm:text-2xl">
             {winner
               ? `${winner.displayName} — P1 · ${Math.round(winner.wpm)} WPM`
               : 'Race Finished'}
@@ -72,7 +72,7 @@ const RacePodiumResults = ({
                     aria-hidden="true"
                   />
                   <span
-                    className={`w-7 shrink-0 font-mono-typing text-lg font-bold tabular-nums ${
+                    className={`font-display w-10 shrink-0 text-base font-semibold tabular-nums sm:text-lg ${
                       player.rank === 1 ? 'text-[var(--tp-accent)]' : 'text-[var(--tp-subtext)]'
                     }`}
                   >

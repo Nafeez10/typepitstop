@@ -20,19 +20,19 @@ const StatsOverviewCards = ({ stats }: Props) => (
     <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
       <Card>
         <p className="text-xs uppercase tracking-wider text-[var(--tp-subtext)]">Best WPM</p>
-        <p className="mt-1 font-mono-typing text-3xl font-bold text-[var(--tp-accent)]">
+        <p className="mt-1 font-display text-2xl font-semibold tabular-nums text-[var(--tp-accent)] sm:text-3xl">
           {Math.round(stats.bestWpm)}
         </p>
       </Card>
       <Card>
         <p className="text-xs uppercase tracking-wider text-[var(--tp-subtext)]">Average WPM</p>
-        <p className="mt-1 font-mono-typing text-3xl font-bold text-[var(--tp-text)]">
+        <p className="mt-1 font-display text-2xl font-semibold tabular-nums text-[var(--tp-text)] sm:text-3xl">
           {Math.round(stats.avgWpm)}
         </p>
       </Card>
       <Card>
         <p className="text-xs uppercase tracking-wider text-[var(--tp-subtext)]">Avg Accuracy</p>
-        <p className="mt-1 font-mono-typing text-3xl font-bold text-[var(--tp-text)]">
+        <p className="mt-1 font-display text-2xl font-semibold tabular-nums text-[var(--tp-text)] sm:text-3xl">
           {stats.avgAccuracy.toFixed(1)}%
         </p>
       </Card>
@@ -40,8 +40,11 @@ const StatsOverviewCards = ({ stats }: Props) => (
         <p className="text-xs uppercase tracking-wider text-[var(--tp-subtext)]">
           Races Won / Played
         </p>
-        <p className="mt-1 font-mono-typing text-3xl font-bold text-[var(--tp-text)]">
-          {stats.racesWon} <span className="text-base text-[var(--tp-subtext)]">/ {stats.racesPlayed}</span>
+        <p className="mt-1 font-display text-2xl font-semibold tabular-nums text-[var(--tp-text)] sm:text-3xl">
+          {stats.racesWon}{' '}
+          <span className="font-mono-typing text-base text-[var(--tp-subtext)]">
+            / {stats.racesPlayed}
+          </span>
         </p>
       </Card>
     </div>

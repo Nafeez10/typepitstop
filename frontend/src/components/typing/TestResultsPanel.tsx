@@ -22,13 +22,13 @@ const TestResultsPanel = ({
   isSaving = false,
   onRestart,
 }: Props) => (
-  <div className="mx-auto w-full max-w-[1160px] space-y-6">
-    <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-[150px_1fr]">
-      <div className="flex flex-row gap-8 lg:flex-col lg:gap-4">
+  <div className="mx-auto w-full max-w-[1220px] space-y-6">
+    <div className="grid grid-cols-1 items-center gap-4 lg:grid-cols-[144px_1fr] lg:gap-5">
+      <div className="flex flex-row gap-8 lg:flex-col lg:gap-5">
         <div>
           <p className="text-sm lowercase text-[var(--tp-subtext)]">wpm</p>
-          <div className="flex items-center gap-2">
-            <p className="font-mono-typing text-5xl font-bold leading-none text-[var(--tp-accent)]">
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            <p className="font-display text-4xl font-semibold leading-none tracking-tight tabular-nums text-[var(--tp-accent)] sm:text-[42px]">
               {Math.round(summary.wpm)}
             </p>
             {isPersonalBest && (
@@ -42,7 +42,7 @@ const TestResultsPanel = ({
 
         <div>
           <p className="text-sm lowercase text-[var(--tp-subtext)]">acc</p>
-          <p className="font-mono-typing text-5xl font-bold leading-none text-[var(--tp-text)]">
+          <p className="mt-1 font-display text-4xl font-semibold leading-none tracking-tight tabular-nums text-[var(--tp-text)] sm:text-[42px]">
             {Math.round(summary.accuracy)}%
           </p>
         </div>

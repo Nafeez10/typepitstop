@@ -1,4 +1,5 @@
 import { useId, useMemo, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useContainerWidth } from '@/hooks/useContainerWidth';
 import type { WpmTimelinePoint } from '@/types';
 
 interface Props {
@@ -54,6 +55,7 @@ const buildSmoothSplinePath = (
 
 const WpmTimelineChart = ({ timeline }: Props) => {
   const gradientId = useId();
+  const { containerRef, width: containerWidth } = useContainerWidth(860);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
   const chartGeometry = useMemo(() => {
@@ -61,10 +63,10 @@ const WpmTimelineChart = ({ timeline }: Props) => {
       return null;
     }
 
-    const svgWidth = 680;
-    const svgHeight = 210;
-    const paddingLeft = 48;
-    const paddingRight = 46;
+    const svgWidth = containerWidth;
+    const svgHeight = 224;
+    const paddingLeft = 44;
+    const paddingRight = 40;
     const paddingTop = 16;
     const paddingBottom = 30;
     const plotWidth = svgWidth - paddingLeft - paddingRight;
@@ -140,11 +142,11 @@ const WpmTimelineChart = ({ timeline }: Props) => {
       xLabelStride,
       toErrorY,
     };
-  }, [timeline]);
+  }, [timeline, containerWidth]);
 
   if (!chartGeometry) {
     return (
-      <div className="flex h-48 items-center justify-center rounded-lg bg-[var(--tp-bg-subtle)]/60 text-xs text-[var(--tp-subtext)]">
+      <div className="flex h-56 items-center justify-center rounded-lg bg-[var(--tp-bg-subtle)]/60 text-xs text-[var(--tp-subtext)]">
         Timeline chart available once at least 1 second is recorded
       </div>
     );
@@ -196,14 +198,14 @@ const WpmTimelineChart = ({ timeline }: Props) => {
   const tooltipOnLeft = activeWpmCoord ? activeWpmCoord.coordX > svgWidth * 0.65 : false;
 
   return (
-    <div className="relative w-full select-none">
+    <div ref={containerRef} className="relative w-full select-none">
       <svg
         viewBox={`0 0 ${svgWidth} ${svgHeight}`}
         role="img"
         aria-label="Words per minute over time chart"
         onPointerMove={handlePointerMove}
         onPointerLeave={() => setHoveredIndex(null)}
-        className="h-52 w-full cursor-crosshair overflow-visible"
+        className="h-56 w-full cursor-crosshair overflow-visible"
       >
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">

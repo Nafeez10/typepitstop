@@ -99,7 +99,7 @@ const RaceHubPage = () => {
     <main className="mx-auto flex w-full max-w-[1160px] flex-1 flex-col justify-center gap-10 px-6 py-8 sm:px-12">
       <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--tp-border)] pb-5">
         <div>
-          <h1 className="flex items-center gap-2.5 text-2xl font-bold tracking-tight text-[var(--tp-text)] sm:text-3xl">
+          <h1 className="font-display flex items-center gap-2.5 text-2xl font-semibold tracking-tight text-[var(--tp-text)] sm:text-3xl">
             <Flag className="h-5 w-5 text-[var(--tp-accent)]" aria-hidden="true" />
             Pit Race Arena
           </h1>

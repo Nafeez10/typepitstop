@@ -1,4 +1,5 @@
 import { useId, useMemo, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useContainerWidth } from '@/hooks/useContainerWidth';
 import type { TypingResultRecord } from '@/types';
 
 interface Props {
@@ -45,6 +46,7 @@ const buildSplinePath = (points: readonly PlotPoint[], minY: number, maxY: numbe
 
 const WpmHistoryChart = ({ results }: Props) => {
   const gradientId = useId();
+  const { containerRef, width: containerWidth } = useContainerWidth(860);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
   const orderedResults = useMemo(() => [...results].reverse(), [results]);
@@ -54,10 +56,10 @@ const WpmHistoryChart = ({ results }: Props) => {
       return null;
     }
 
-    const svgWidth = 760;
-    const svgHeight = 190;
-    const paddingLeft = 42;
-    const paddingRight = 18;
+    const svgWidth = containerWidth;
+    const svgHeight = 176;
+    const paddingLeft = 40;
+    const paddingRight = 16;
     const paddingTop = 16;
     const paddingBottom = 26;
     const plotWidth = svgWidth - paddingLeft - paddingRight;
@@ -104,7 +106,7 @@ const WpmHistoryChart = ({ results }: Props) => {
       rawPath,
       areaPath,
     };
-  }, [orderedResults]);
+  }, [orderedResults, containerWidth]);
 
   if (!geometry) {
     return null;
@@ -164,14 +166,15 @@ const WpmHistoryChart = ({ results }: Props) => {
         </div>
       </div>
 
-      <svg
-        viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-        role="img"
-        aria-label="Recent typing WPM history chart"
-        onPointerMove={handlePointerMove}
-        onPointerLeave={() => setHoveredIndex(null)}
-        className="h-44 w-full cursor-crosshair overflow-visible"
-      >
+      <div ref={containerRef} className="w-full">
+        <svg
+          viewBox={`0 0 ${svgWidth} ${svgHeight}`}
+          role="img"
+          aria-label="Recent typing WPM history chart"
+          onPointerMove={handlePointerMove}
+          onPointerLeave={() => setHoveredIndex(null)}
+          className="h-44 w-full cursor-crosshair overflow-visible"
+        >
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="var(--tp-accent)" stopOpacity="0.22" />
@@ -232,7 +235,8 @@ const WpmHistoryChart = ({ results }: Props) => {
             strokeWidth="1.75"
           />
         ))}
-      </svg>
+        </svg>
+      </div>
 
       {activeRecord && activeCoord && (
         <div

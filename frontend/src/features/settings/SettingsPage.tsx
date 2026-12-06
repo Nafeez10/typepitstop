@@ -29,7 +29,7 @@ const SettingsPage = () => {
     <main className="mx-auto w-full max-w-[1160px] space-y-8 px-6 py-8 sm:px-12">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="flex items-center gap-2.5 text-3xl font-bold text-[var(--tp-text)]">
+          <h1 className="font-display flex items-center gap-2.5 text-2xl font-semibold tracking-tight text-[var(--tp-text)] sm:text-3xl">
             <Sliders className="h-7 w-7 text-[var(--tp-accent)]" aria-hidden="true" />
             Settings & Themes
           </h1>

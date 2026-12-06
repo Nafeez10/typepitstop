@@ -132,7 +132,7 @@ const RaceIntroModal = ({ onDismiss }: Props) => {
             <span className="h-1.5 w-1.5 bg-[var(--tp-accent)]" aria-hidden="true" />
             NEW · 4-PLAYER PIT RACE
           </p>
-          <h2 id={titleId} className="text-xl font-bold tracking-tight text-[var(--tp-text)] sm:text-2xl">
+          <h2 id={titleId} className="font-display text-xl font-semibold tracking-tight text-[var(--tp-text)] sm:text-2xl">
             Race your friends live.
           </h2>
         </div>
