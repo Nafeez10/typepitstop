@@ -104,7 +104,7 @@ const RaceHubPage = () => {
             Pit Race Arena
           </h1>
           <p className="mt-1 text-xs text-[var(--tp-subtext)] sm:text-sm">
-            Real-time 4-player sprints with synchronized starts and live grid telemetry.
+            Real-time 4-player sprints with synchronized starts and live race telemetry.
           </p>
         </div>
 
@@ -118,51 +118,57 @@ const RaceHubPage = () => {
           <form
             noValidate
             onSubmit={guestForm.handleSubmit(handleUpdateGuestName)}
-            className="flex flex-wrap items-start gap-2"
+            className="flex flex-col items-start gap-1 sm:items-end"
           >
-            <InputContainer
-              htmlFor="guest-display-name"
-              label="Guest Nickname"
-              errorMessage={guestForm.formState.errors.displayName?.message}
-              errorId={guestNameErrorId}
-            >
-              <Input
+            <div className="inline-flex items-center gap-2 font-mono-typing text-xs">
+              <span className="text-[var(--tp-subtext)]">guest //</span>
+              <label htmlFor="guest-display-name" className="sr-only">
+                Guest Nickname
+              </label>
+              <input
                 id="guest-display-name"
                 type="text"
+                autoFocus
                 autoCapitalize="none"
                 autoCorrect="off"
                 spellCheck={false}
-                className="h-9 w-44 font-mono-typing text-xs"
                 aria-invalid={Boolean(guestForm.formState.errors.displayName)}
                 aria-describedby={
                   guestForm.formState.errors.displayName ? guestNameErrorId : undefined
                 }
+                className="h-8 w-36 rounded-md border border-[var(--tp-border)] bg-[var(--tp-bg-subtle)] px-2.5 font-mono-typing text-xs font-semibold text-[var(--tp-text)] placeholder:text-[var(--tp-subtext)] transition-colors focus-visible:border-[var(--tp-accent)] focus-visible:outline-none aria-[invalid=true]:border-[var(--tp-error)] sm:w-40"
                 {...guestForm.register('displayName')}
               />
-            </InputContainer>
-            <div className="mt-7 flex items-center gap-1.5">
-              <Button
+              <button
                 type="submit"
-                size="sm"
                 disabled={guestForm.formState.isSubmitting}
                 aria-label="Save guest nickname"
+                className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-md border border-[var(--tp-border)] bg-[var(--tp-bg-subtle)] px-2.5 font-mono-typing text-[11px] font-semibold text-[var(--tp-accent)] transition-colors hover:border-[var(--tp-accent)] focus-visible:border-[var(--tp-accent)] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                Save
-              </Button>
-              <Button
+                save
+              </button>
+              <button
                 type="button"
-                variant="ghost"
-                size="sm"
                 onClick={() => {
                   guestForm.reset({ displayName });
                   setIsEditingGuestName(false);
                 }}
                 aria-label="Cancel editing nickname"
+                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-[var(--tp-subtext)] transition-colors hover:bg-[var(--tp-bg-subtle)] hover:text-[var(--tp-text)] focus-visible:outline-1 focus-visible:outline-[var(--tp-accent)]"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
-              </Button>
+              </button>
             </div>
+            {guestForm.formState.errors.displayName?.message && (
+              <span
+                id={guestNameErrorId}
+                role="alert"
+                className="text-xs font-medium text-[var(--tp-error)]"
+              >
+                {guestForm.formState.errors.displayName.message}
+              </span>
+            )}
           </form>
         ) : (
           <div className="inline-flex items-center gap-2.5 font-mono-typing text-xs">
@@ -182,7 +188,7 @@ const RaceHubPage = () => {
       </header>
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1.35fr_0.65fr] lg:gap-10">
-        {/* Zone 01: Create Grid (Flat Monkeytype Bar) */}
+        {/* Zone 01: Create Room (Flat Monkeytype Bar) */}
         <section aria-labelledby="host-race-heading" className="flex flex-col justify-between gap-7">
           <div className="space-y-5">
             <div className="space-y-1">
@@ -190,10 +196,10 @@ const RaceHubPage = () => {
                 id="host-race-heading"
                 className="font-mono-typing text-[11px] uppercase tracking-[0.16em] text-[var(--tp-subtext)]"
               >
-                01 // CREATE GRID
+                01 // CREATE ROOM
               </p>
               <p className="text-sm text-[var(--tp-text)]">
-                Configure passage parameters and open a 4-seat starting grid.
+                Configure passage parameters and open a 4-player race room.
               </p>
             </div>
 
@@ -287,12 +293,12 @@ const RaceHubPage = () => {
           <div>
             <Button onClick={handleCreateRoom} disabled={isCreating} size="lg">
               <Plus className="h-4 w-4" aria-hidden="true" />
-              {isCreating ? 'Creating Pit Room...' : 'Create Pit Room'}
+              {isCreating ? 'Creating Room...' : 'Create Room'}
             </Button>
           </div>
         </section>
 
-        {/* Zone 02: Enter Pit Code */}
+        {/* Zone 02: Join Room by Code */}
         <section
           aria-labelledby="join-race-heading"
           className="flex flex-col justify-between gap-6 border-t border-[var(--tp-border)] pt-7 lg:border-t-0 lg:border-l lg:pl-10 lg:pt-0"
@@ -302,10 +308,10 @@ const RaceHubPage = () => {
               id="join-race-heading"
               className="font-mono-typing text-[11px] uppercase tracking-[0.16em] text-[var(--tp-subtext)]"
             >
-              02 // JOIN BY CODE
+              02 // JOIN ROOM
             </p>
             <p className="text-sm text-[var(--tp-text)]">
-              Enter a 6-character code from a host to enter the grid.
+              Enter a 6-character code from a host to join their room.
             </p>
           </div>
 
@@ -324,11 +330,12 @@ const RaceHubPage = () => {
               <Input
                 id="join-room-code"
                 type="text"
+                maxLength={6}
                 autoCapitalize="characters"
                 autoCorrect="off"
                 spellCheck={false}
                 placeholder="PIT7X9"
-                className="h-12 !rounded-t-md !rounded-b-none !border-0 !border-b-2 !border-[var(--tp-border)] bg-[var(--tp-bg-subtle)]/50 text-center font-mono-typing text-xl font-bold uppercase tracking-[0.35em] focus-visible:!border-[var(--tp-accent)] aria-[invalid=true]:!border-[var(--tp-error)]"
+                className="h-12 rounded-lg border border-[var(--tp-border)] bg-[var(--tp-bg-subtle)] px-4 text-center font-mono-typing text-xl font-bold uppercase tracking-[0.35em] placeholder:text-[var(--tp-subtext)]/55 focus-visible:border-[var(--tp-accent)] focus-visible:ring-0 focus-visible:outline-none aria-[invalid=true]:border-[var(--tp-error)] focus-visible:aria-[invalid=true]:border-[var(--tp-error)] focus-visible:aria-[invalid=true]:ring-0"
                 aria-invalid={Boolean(joinForm.formState.errors.roomCode)}
                 aria-describedby={joinForm.formState.errors.roomCode ? roomCodeErrorId : undefined}
                 {...joinForm.register('roomCode')}
@@ -342,7 +349,7 @@ const RaceHubPage = () => {
               className="w-full"
               size="lg"
             >
-              {joinForm.formState.isSubmitting ? 'Joining...' : 'Join Grid'}
+              {joinForm.formState.isSubmitting ? 'Joining...' : 'Join Room'}
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Button>
           </form>

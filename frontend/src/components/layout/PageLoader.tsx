@@ -6,7 +6,7 @@ const PageLoader = () => (
   >
     <div className="flex items-center gap-3">
       <span className="h-4 w-4 animate-spin rounded-full border-2 border-[var(--tp-accent)] border-t-transparent" />
-      <span className="font-mono-typing">Warming up the grid...</span>
+      <span className="font-mono-typing">Loading PitStop...</span>
     </div>
   </div>
 );

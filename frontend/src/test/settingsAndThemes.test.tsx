@@ -496,12 +496,12 @@ describe('Live typing HUD, theme security validation & custom theme builder', ()
     expect(screen.getByText('P2')).toBeInTheDocument();
     expect(screen.getByText('P3')).toBeInTheDocument();
     expect(screen.getByText('P4')).toBeInTheDocument();
-    expect(screen.getByText('GRID HOST')).toBeInTheDocument();
+    expect(screen.getByText('ROOM HOST')).toBeInTheDocument();
     expect(screen.getByText('NOT READY')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Copy Code' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Copy Invite Link' })).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Copy invite link for grid slot P3' }),
+      screen.getByRole('button', { name: 'Copy invite link for room slot P3' }),
     ).toBeInTheDocument();
     expect(container.querySelector('.border-l-4')).toBeNull();
     expect(container.querySelector('.border-dashed')).toBeNull();
@@ -584,5 +584,43 @@ describe('Live typing HUD, theme security validation & custom theme builder', ()
     fireEvent.click(screen.getByRole('button', { name: /Try Pit Race/i }));
     expect(screen.getByText('Race Hub Target')).toBeInTheDocument();
     expect(window.sessionStorage.getItem(StorageKeys.RACE_INTRO_SHOWN)).toBe('true');
+  });
+
+  it('uses unified room terminology and clean border focus styles on RaceHubPage', () => {
+    const guestAuthMock: AuthContextValue = {
+      session: null,
+      user: null,
+      guest: null,
+      playerKey: 'guest:test',
+      displayName: 'Guest-8662',
+      isAuthenticated: false,
+      isLoading: false,
+      login: vi.fn(async () => undefined),
+      logout: vi.fn(async () => undefined),
+      refreshSession: vi.fn(async () => undefined),
+      updateGuestDisplayName: vi.fn(async () => undefined),
+    };
+
+    render(
+      <MemoryRouter initialEntries={['/race']}>
+        <AuthContext.Provider value={guestAuthMock}>
+          <RaceHubPage />
+        </AuthContext.Provider>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText('01 // CREATE ROOM')).toBeInTheDocument();
+    expect(screen.getByText('02 // JOIN ROOM')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Create Room/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Join Room/i })).toBeInTheDocument();
+    expect(screen.queryByText(/Join Grid/i)).not.toBeInTheDocument();
+
+    const roomCodeInput = screen.getByLabelText(/Room Code/i);
+    expect(roomCodeInput.className).toContain('focus-visible:outline-none');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit guest nickname' }));
+    const guestInput = screen.getByLabelText('Guest Nickname');
+    expect(guestInput.className).toContain('focus-visible:outline-none');
+    expect(screen.getByRole('button', { name: 'Save guest nickname' })).toBeInTheDocument();
   });
 });

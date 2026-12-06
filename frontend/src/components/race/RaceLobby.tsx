@@ -60,7 +60,7 @@ const RaceLobby = ({
     room.players.length < 2
       ? 'Waiting for at least 1 more racer to unlock launch'
       : allReady
-        ? 'Grid locked — ready for launch'
+        ? 'Room locked — ready for launch'
         : `${readyCount} / ${room.players.length} racers ready`;
 
   return (
@@ -68,7 +68,7 @@ const RaceLobby = ({
       <header className="space-y-4 border-b border-[var(--tp-border)] pb-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="font-mono-typing text-[11px] uppercase tracking-[0.14em] text-[var(--tp-subtext)]">
-            PIT ROOM · {room.mode.toUpperCase()} {room.modeValue} · {room.players.length}/4 GRID
+            PIT ROOM · {room.mode.toUpperCase()} {room.modeValue} · {room.players.length}/4 RACERS
           </p>
 
           <button
@@ -118,7 +118,7 @@ const RaceLobby = ({
         </div>
       </header>
 
-      <section aria-label="Starting grid slots" className="border-y border-[var(--tp-border)] divide-y divide-[var(--tp-border)]">
+      <section aria-label="Room racer slots" className="border-y border-[var(--tp-border)] divide-y divide-[var(--tp-border)]">
         {GRID_POSITIONS.map((seatIndex) => {
           const player = room.players.find((candidate) => candidate.seatIndex === seatIndex);
           const color = getRacerColor(seatIndex);
@@ -142,13 +142,13 @@ const RaceLobby = ({
                 </div>
 
                 <span className="min-w-0 truncate font-mono-typing text-xs text-[var(--tp-subtext)]/70">
-                  open grid slot
+                  open room slot
                 </span>
 
                 <button
                   type="button"
                   onClick={() => void handleCopy('link', seatIndex)}
-                  aria-label={`Copy invite link for grid slot ${slotLabel}`}
+                  aria-label={`Copy invite link for room slot ${slotLabel}`}
                   className="cursor-pointer rounded px-2 py-1 font-mono-typing text-[11px] uppercase tracking-[0.14em] text-[var(--tp-subtext)] transition-colors hover:text-[var(--tp-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tp-accent)]"
                 >
                   {copiedSlotIndex === seatIndex ? 'link copied' : '+ invite'}
@@ -198,7 +198,7 @@ const RaceLobby = ({
               {player.isHost ? (
                 <span className="inline-flex items-center gap-2 font-mono-typing text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--tp-text)]">
                   <span className="h-1.5 w-1.5 bg-[var(--tp-accent)]" aria-hidden="true" />
-                  GRID HOST
+                  ROOM HOST
                 </span>
               ) : player.isReady ? (
                 <span className="inline-flex items-center gap-2 font-mono-typing text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--tp-text)]">
